@@ -1018,6 +1018,54 @@ jobs:
 
 
 
+### EKS Security
+
+#### ServiceAccount
+
+A **ServiceAccount** is an identity for a _pod_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By default, every namespace has one called `default`.
+
+It is used for two things:
+
+1. **Inside Kubernetes:** deciding what the pod can do against the Kubernetes API (via RBAC). For example, "this pod may list other pods."
+2. **Towards AWS:** with IRSA or Pod Identity, a service account is linked to an IAM role. Any pod using that service account gets that role's AWS permissions.
+
+```yml
+#This pod can now access S3 through my-app-s3-role, and a different pod without this service 
+#account can't.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: my-app-sa
+  namespace: prod
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/my-app-s3-role   # IRSA
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+  namespace: prod
+spec:
+  serviceAccountName: my-app-sa    # pod runs as this identity
+  containers:
+    - name: app
+      image: my-app:latest
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ### EKS Networking
 
 Kubernetes Networking Model: **IP-per-pod model**\
@@ -1133,23 +1181,32 @@ Here is what happens step-by-step when a `frontend` Pod wants to talk to a `back
 
 1\. Internal cluster communication:
 
-Service "type: **ClusterIP"**: Default Service type. \
-Cluster-scoped, Static, Virtual IP address, for the lifetime of the service
+a. Through Service \
+&#x20;   "type: **ClusterIP"**: Default Service type. \
+&#x20;   Cluster-scoped, Static, Virtual IP address, for the lifetime of the service
 
 
 
-2\. Exposes Applications running inside their EKS clusters to External Clients.\
+2\. Exposes Applications running inside their EKS clusters to **External Traffiic** Clients.\
+\
 a. Through Services: \
-&#x20;   type:LoadBalancer: Creates an AWS Classic Load Balancer to serve external client traffic to app.
+&#x20;   type:LoadBalancer: Creates an AWS Classic Load Balancer to serve external client traffic to app.\
+&#x20;   Uses AWS Cloud Controller Manager(old)
+
+b. Through Services:\
+&#x20;   type:Loadbalancer: Creates an AWS NLB. \
+&#x20;   Uses latest AWS Load Balancer Controller.
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (44).png" alt=""><figcaption></figcaption></figure></div>
 
 {% embed url="https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/" %}
 
-[https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html)
+{% embed url="https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html" %}
 
 &#x20;\
-b. Through Ingress:
+3\. Through Ingress:\
+&#x20;   type:Ingress. Creates an AWS ALB. \
+&#x20;   Uses latest AWS Load Balancer Controller.
 
 ```yaml
 appVersion: v1
@@ -1172,63 +1229,156 @@ spec:
 
 #### AWS Load Balancer Controller
 
-AWS Load Balancer Controller enables automatic deployment of Network Load Balancers (NLB) for service resources and Application Load Balancers (ALB) for ingress resources.
+Before this, we had **AWS Cloud Controller Manager(CCM).**
+
+Responsibility for Cloud specific function:\
+• Watching for Service Object\
+• Creating Classic Load Balancer automatically (when service type:Loadbalancer is invoked)
+
+When we create Service "type:Loadbalancer", CCM creates a CLB by default.\
+Limited in functionalty and development work has been stopped,no feature update; only receives bug-fix and security updates.
+
+**AWS Load Balancer Controller(LBC)**: Latest,Modern\
+Comes with More Advanced feature Configuration (using **Annotations**)\
+Enables to use more advanced AWS Load Balancer(like NLB, ALB).
+
+\
+Enables automatic deployment of Network Load Balancers (NLB) for service resources and Application Load Balancers (ALB) for ingress resources.\
+For Service resource, it can provision Network Load balancer.\
+For Ingress resource, it can provision Application Load Balancer.
+
+{% embed url="https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html" %}
+
+{% embed url="https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation" %}
+
+**Best Practices** for Controller Installation & Security:  \
+**Use HELM** to deploy AWS Load Balancer Controller to EKS Cluster using official AWS EKS Helm chart. The AWS Load Balancer Controller must be installed separately - it's not included by default in EKS clusters.\
+**Prefer IRSA**: "IAM Role for Service Account" when installing Controller.
 
 
 
-Best practices for controller installation using Helm charts and implementing security through IAM roles for service accounts (IRSA).
+#### External Traffic with Network Load Balancer
 
+**Requires**: Installed AWS Load Balancer Controller.
 
+<div data-with-frame="true"><figure><img src=".gitbook/assets/image (45).png" alt=""><figcaption></figcaption></figure></div>
 
-Annotations for advanced configuration options
+Using Annotations: (For advanced Configration)\
+Attach metadata to Kubernetes resources.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-### EKS Security
-
-#### ServiceAccount
-
-A **ServiceAccount** is an identity for a _pod_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By default, every namespace has one called `default`.
-
-It is used for two things:
-
-1. **Inside Kubernetes:** deciding what the pod can do against the Kubernetes API (via RBAC). For example, "this pod may list other pods."
-2. **Towards AWS:** with IRSA or Pod Identity, a service account is linked to an IAM role. Any pod using that service account gets that role's AWS permissions.
-
-```yml
-#This pod can now access S3 through my-app-s3-role, and a different pod without this service 
-#account can't.
-apiVersion: v1
-kind: ServiceAccount
+{% code title="" %}
+```yaml
+apiVersion: app/v1
+kind: Service
 metadata:
-  name: my-app-sa
-  namespace: prod
+  namespace:
+  name:
   annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/my-app-s3-role   # IRSA
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: my-app
-  namespace: prod
+    service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip 
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+
 spec:
-  serviceAccountName: my-app-sa    # pod runs as this identity
-  containers:
-    - name: app
-      image: my-app:latest
+  ...
+  type: LoadBalancer
+  loadBalancerClass: service.k8s.aws/nlb  #AWS LCB provision internal NLB by default.
 ```
+{% endcode %}
+
+<mark style="color:red;">**IMPORTANT**</mark>: NLB Scheme: (internal/internet-facing): AWS LCB provision internal NLB by default.\
+LB Target Type: \
+NLB ---> AWS EC2 Target Group ---> Targets (Instance/IP)
+
+\
+Instance Target. : Traffic from NLB to  any cluster Node. Node forwards it to POD.(HOP and latency)\
+IP Target.            : Traffic from NLB to POD IP **directly. (RECOMMENDED)**
+
+
+
+**Annotation Reference:**
+
+{% embed url="https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/guide/service/annotations/" %}
+
+#### Ingress
+
+Expose **web-based applications(HTTP/HTTPS)** to external clients using **Layer 7** routing through Application Load Balancers (ALB).
+
+An Ingress resource using the AWS Load Balancer Controller will provision Application Load Balancer.
+
+<figure><img src=".gitbook/assets/image (46).png" alt=""><figcaption></figcaption></figure>
+
+Ingress defines routing rules, to route the traffic to backend specific **services. The Ingress resources depends on Kubernets services resource, as backend services are the one responsible for grouping the pods of matching labels using label selectors.**
+
+<figure><img src=".gitbook/assets/image (47).png" alt=""><figcaption></figcaption></figure>
+
+
+
+Unlike Service resource, which supports single application service to be exposed, Ingress can support multiple application services using multipe service routing paths.
+
+
+
+Though both move traffic to backends,  \
+**ALB / Ingress** performs content-aware <mark style="color:red;">**routing**</mark> at Layer 7 (HTTP/HTTPS), while \
+**NLB / Services** performs connection- or flow-level <mark style="color:red;">**forwarding**</mark> at Layer 4 (TCP/UDP/TLS) or cluster service endpoints.
+
+
+
+A Kubernetes `Ingress` resource only declares routing rules; an Ingress controller (such as the AWS Load Balancer Controller or NGINX) provisions and enforces the actual routing behavior.\
+**NLBs** can also be paired with an **Ingress controller (like NGINX)** when you want Layer 4 forwarding at the edge plus Layer 7 routing inside the cluster.
+
+
+
+{% code title="ingress-alb.yaml" %}
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nginx
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+spec:
+  # IMP; an Ingress resource does not have a type field.
+  #it uses spec.ingressClassName to specify which Ingress controller should process its routing rules.
+  rules:
+  ingressClassName: alb    
+  - http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: nginx
+            port:
+              number: 80
+ 
+```
+{% endcode %}
+
+**IMPOTANT**: An Ingress resource does not have a **type** field. It uses **spec.ingressClassName** to specify **which** Ingress controller should process its routing rules.\
+T**here are dozens of different Ingress controllers Options(**&#x4B;ubernetes doesn't ship with a built-in Ingress controller.**),** and you can **even** run **multiple Ingress controllers simultaneously** inside the same Kubernetes cluster.
+
+**NGINX**, **AWS Load Balancer Controller (ALB)**, **Traefik**, **HAProxy**, **Envoy / Contour**, **Istio**, **Kong**, or **GCE (Google Cloud)**
+
+**Running multiple controllers in one cluster:** A single cluster often uses two different controllers for different workloads:
+
+* **`ingressClassName: alb`** for public web apps that need AWS WAF.
+* **`ingressClassName: nginx-internal`** for internal microservices or traffic arriving via an NLB with a static IP.
+
+Without `ingressClassName`, every installed controller would try to claim and process every `Ingress` object in the cluster, causing conflicts.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
