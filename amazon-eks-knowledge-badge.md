@@ -71,6 +71,8 @@ Running Components in Control Plane Nodes:\
 • **kube-Controller Manager**: runs controller processes. eg node controller, deployment controller, etc. Provides **self-healing** ability to the cluster. Controllers continuously monitor the cluster's state, and when they detect a deviation from the desired state (such as when a pod fails, or when there aren't enough replicas running), they automatically take corrective action\
 • **kube-Scheduler:** responsible for scheduling pods on nodes.
 
+• Cloud Controller Manager: Initially part of K8s. later Cloud providers shipped wiuth their own.
+
 \
 &#x20;
 
@@ -314,23 +316,41 @@ _When you deploy an **Ingress** on AWS EKS using the AWS Load Balancer Controlle
 
 
 
-### Kubectl
+#### Kubectl
 
 * **Kubectl** is the command-line utility used to **interact with a Kubernetes cluster**, like a client.
 * Kubernetes is **fully controlled through its REST API**. Every Kubernetes operation is exposed as an **API endpoint** and can be executed via **HTTP requests**.
 * `kubectl` Interacts with the cluster by consuming these API endpoints.
-* The process involves taking human-readable YAML/JSON **manifest files(**&#x75;sed to define the objects in Kubernetes that need to be created), and converting them into JSON payloads that are then sent securely over HTTPS to the API server. This architecture ensures **consistent** and **secure communication** while allowing users to work with more human-friendly YAML files for resource definitions.&#x20;
+* The process involves taking human-readable YAML/JSON **manifest files(**&#x75;sed to define the objects in Kubernetes that need to be created) and converting them into JSON payloads that are then sent securely over HTTPS to the API server. This architecture ensures **consistent** and **secure communication** while allowing users to work with more human-friendly YAML files for resource definitions.&#x20;
 
 ```
-kubectl get pods/replicasets/deploymentsets
+kubectl get pods/replicasets/deploymentsets/svc
 kubectl create -f manifest.yaml
 kubectl describe pod <name>
-kubectl delete pod <name>
+kubectl delete pod/svc <name>
+kubectl delete pod client1 --grace-period=0 --force
+
+#IMPORTANT
+kubectl get svc nginx -o yaml
+kubectl get pod/svc nginx -o wide
+
+# Creates a Service; creates a Service by looking up an existing resource (like a Pod or Deployment), copying its labels, and using them as the Service's selector.
+kubectl expose pod nginx --port 80
+kubectl expose pod nginx --port 80 --type LoadBalancer
+
+# Creates a Pod & a Service with matching labels and selectors; use kubectl run with the --expose flag:
+kubectl run nginx --image=nginx --port=80 --expose
+
+#Create a Service Without an Existing Pod
+kubectl create service clusterip nginx --tcp=80:80
+
+# Run a pod interactively using alpine image in EKS cluster                         
+kubectl run client1 --rm -it --image=alpine/curl -- sh
 ```
 
 ***
 
-### Introduction to AWS EKS
+### Introduction to AWS EKS Cluster
 
 AWS-managed service; manages the Control Plane. EKS removes the operational burden of maintaining Kubernetes infrastructure by automatically handling high availability, scaling, and security patches across multiple availability zones for the Control Plane Nodes.
 
@@ -378,7 +398,7 @@ If you don't set up Pod Identity/IRSA, any Pod on that Worker Node falls back to
 
 
 
-### EKS Compute&#x20;
+#### EKS Compute&#x20;
 
 #### Node group
 
@@ -582,7 +602,7 @@ metadata:
 
 
 
-### Stateful Workload:
+#### Stateful Workload:
 
 Generally, Kubernetes is associated with running **stateless** applications.
 
@@ -651,7 +671,7 @@ what happens to the data when a user is done with it (`ReclaimPolicy`: either `D
 
 
 
-### StatefulSets and ReplicaSets
+#### StatefulSets and ReplicaSets
 
 Headless services: A Headless Service (`clusterIP: None`) is a K8s Service that does not allocate a single virtual IP and **does not load-balance traffic.**  No proxying; the client connects directly to the Pod IP.\
 **Instead**, it returns the individual DNS records (IPs) of each backing Pod so clients can connect to specific Pods directly.
@@ -681,7 +701,7 @@ This is why StatefulSet pods on a failed node are not replaced automatically unt
 
 <br>
 
-### Required Companion: Headless Service <a href="#required-companion-headless-service" id="required-companion-headless-service"></a>
+#### Required Companion: Headless Service <a href="#required-companion-headless-service" id="required-companion-headless-service"></a>
 
 StatefulSets rely on a headless Service for stable DNS records.
 
@@ -805,7 +825,7 @@ S3 CSI Driver Controller (`s3.csi.aws.com`)
 
 #### Kubernetes StatefulSets, Replication & AWS DevOps Architecture&#x20;
 
-1\. **Why Databases Need Separate Storage Per Pod.** When running databases in Kubernetes `StatefulSet`, each pod gets its own dedicated `PersistentVolumeClaim` (`volumeClaimTemplates`) rather than sharing a single volume:
+1\. **Why Databases Need Separate Storage Per Pod.** When running databases in Kubernetes  `StatefulSet`, each pod gets its own dedicated `PersistentVolumeClaim` (`volumeClaimTemplates`) rather than sharing a single volume:
 
 * **Data Corruption Prevention:** Standard databases cache data in RAM (Buffer Pools). If a secondary pod reads disk files while the primary modifies them in memory, it reads incomplete writes ("torn pages") and corrupted indexes.
 * **Split-Brain Protection:** If a network glitch promotes a secondary pod while the primary is still alive, shared storage causes both primaries to overwrite the exact same disk blocks simultaneously, permanently destroying the database.
@@ -846,7 +866,7 @@ S3 CSI Driver Controller (`s3.csi.aws.com`)
 6\. Industry Standard: Managed Cloud vs. Kubernetes Operators
 
 * **Default Standard (90% of companies):** Keep stateless apps in **Kubernetes** and stateful data outside in **Managed Cloud Services** (AWS RDS, Aurora, DynamoDB, GCP AlloyDB).
-  * _Why:_ Zero Day-2 maintenance (automated patching, backups, failovers), smaller blast radius during K8s upgrades, and custom disaggregated storage (like Aurora) that avoids EBS single-AZ attachment limits.
+  * _Why:_ Zero-day-2 maintenance (automated patching, backups, failovers), smaller blast radius during K8s upgrades, and custom disaggregated storage (like Aurora) that avoids EBS single-AZ attachment limits.
 * **When Databases Run&#x20;**_**Inside**_**&#x20;Kubernetes (10% of companies):** Managed via **Kubernetes Operators** (e.g., **CloudNativePG** for Postgres, **Vitess** for MySQL) instead of raw StatefulSets.
   * _Used for:_ Massive hyper-scale cost savings, strict multi-cloud/on-prem requirements, custom DB extensions, or ephemeral CI/CD test environments.
 
@@ -924,7 +944,7 @@ readinessProbe:
 
 
 
-### Using GitHub Actions to Deploy to EKS (OIDC)
+#### Using GitHub Actions to Deploy to EKS (OIDC)
 
 ```yaml
 name: 'Deploy Orders Helm Chart to EKS'
@@ -998,18 +1018,18 @@ jobs:
 
 
 
-#### EKS Networking
+### EKS Networking
 
 Kubernetes Networking Model: **IP-per-pod model**\
-Each Pod gets its own **Unique Cluste-wide Private IP Address**.And, \
+Each Pod gets its own **unique cluster-wide private IP Address**. And, \
 Containers in that Pod share that same IP Address. uses **localhost** for internal communication with each other in case of multi container pod.\
 Any Pod can talk to any other Pod across any node without Network Address Translation (NAT).
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (42).png" alt=""><figcaption></figcaption></figure></div>
 
-Although, Kubernetes defines the networking model, but does not include the networking implementataion by itself. Kubernetes does not ship with built-in code to create virtual cables, assign IPs, or route packets between servers. Without an external tool installed, Pods cannot communicate across nodes.\
-It uses a **pluggable** model where the admin have the option to choose.   To bridge the gap, Kubernetes uses a standard interface called the **Container Network Interface (CNI)**. \
-Because different organizations run Kubernetes in vastly different environments (bare-metal data centers, AWS, local laptops), a single networking setup wouldn't fit everyone. Cluster administrators can pick and plug in whichever CNI plugin best fits their infrastructure like Cilium, calico or CloudNative like AWS VPC CNI/AzureCNI
+Although Kubernetes defines the networking model, it does not include the networking implementation by itself. Kubernetes does not ship with built-in code to create virtual cables, assign IPs, or route packets between servers. Without an external tool installed, Pods cannot communicate across nodes.\
+It uses a **pluggable** model where the admin has the option to choose.   To bridge the gap, Kubernetes uses a standard interface called the **Container Network Interface (CNI)**. \
+Because different organizations run Kubernetes in vastly different environments (bare-metal data centers, AWS, local laptops), a single networking setup wouldn't fit everyone. Cluster administrators can pick and plug in whichever CNI plugin best fits their infrastructure, like Cilium, Calico, or cloud-native options like AWS VPC CNI/AzureCNI
 
 
 
@@ -1035,7 +1055,7 @@ The <mark style="color:red;">**biggest catch is IP exhaustion**</mark>. Because 
 A **CNI (Container Network Interface)** <mark style="color:red;">**plugin**</mark> is the networking equivalent of CSI—while CSI manages **storage** for pods, CNI manages **networking** (assigning IP addresses to pods and enabling pod-to-pod and pod-to-network communication).
 
 **Amazon VPC CNI** (Default in EKS): \
-Designed by AWS speciafically for AWS EKS. Comes pre-installed with EKS cluster. Runs as DaemonSet(aws-node), ie AWS EKS ships with VPC CNI plug-in by default.
+Designed by AWS specifically for AWS EKS. Comes pre-installed with the EKS cluster. Runs as a DaemonSet (aws-node), ie AWS EKS ships with VPC CNI plug-in by default.
 
 * **How it works:** Assigns real **AWS VPC IP addresses** directly to Kubernetes pods using Elastic Network Interfaces (ENIs) attached to your EC2 worker nodes.
 * **Pros:** Native AWS performance (no overlay network encapsulation overhead), direct integration with VPC Security Groups (Security Groups for Pods), VPC Flow Logs, and AWS load balancers.
@@ -1065,10 +1085,10 @@ Ref:\
 [https://docs.aws.amazon.com/eks/latest/userguide/pod-networking-use-cases.html](https://docs.aws.amazon.com/eks/latest/userguide/pod-networking-use-cases.html)\
 [https://docs.aws.amazon.com/eks/latest/userguide/cni-iam-role.html](https://docs.aws.amazon.com/eks/latest/userguide/cni-iam-role.html)<br>
 
-## Service Discovery:
+#### Service Discovery:
 
-What is Service in K8s: Network Abstraction layer\
-• Exposes application over the network by providing a stable endpoint to ephemeral app Pods.\
+What is a Service in K8s: Network Abstraction as configuration. **Network abstraction** hides complex underlying network hardware, protocols, and routing details behind a simplified interface.\
+• Exposes Applications over the network by providing a stable endpoint to ephemeral Pods.\
 • Selects Pods using a selector \
 • Does the load balancing&#x20;
 
@@ -1078,4 +1098,151 @@ What is Service in K8s: Network Abstraction layer\
 
 #### **CoreDNS:**
 
-Native K8s component that helps in service discovery.&#x20;
+Native K8s component that helps with service discovery.  Preinstalled in EKS.\
+**CoreDNS is the built-in DNS server** that runs inside every modern K8s cluster. \
+Assigns a DNS name to a service using A/AAAA records. i.e., an IP-to-DNS record entry.\
+CoreDNS translates internal Kubernetes names into internal cluster IP addresses. \
+It runs as a **Deployment with** **2 replica Pods** inside the `kube-system` namespace and watches the **Kubernetes API** for changes.
+
+What is Service Discovery:&#x20;
+
+> **Service Discovery** in K8s is the mechanism that allows a client Pod to dynamically locate a destination workload using a stable, human-readable DNS name instead of hardcoding volatile Pod IPs. \
+> By default, **CoreDNS** translates the Service's DNS name into the Service's static virtual **`ClusterIP`**, and **`kube-proxy`** transparently routes that traffic to a healthy backing Pod's IP behind the scenes.
+
+**(**_**Note**: The only exception is a **Headless Service**, where CoreDNS bypasses the `ClusterIP` and returns the direct Pod IPs)._
+
+
+
+**How CoreDNS Helps in Service Discovery**\
+Kubernetes pairs a resource called a **Service** (which gives a group of Pods a single, permanent IP address) with **CoreDNS** (which gives that permanent IP a human-readable name).<br>
+
+How can applications running in the cluster communicate with each other?\
+How does a client Pod find and access the Application?
+
+Here is what happens step-by-step when a `frontend` Pod wants to talk to a `backend` Pod:
+
+1. **Creation:** You create a Kubernetes Service named `backend`. Kubernetes assigns it a permanent virtual IP (e.g., `10.96.0.15`).
+2. **Registration:** CoreDNS immediately detects this new Service and creates a DNS record linking the name `backend` to `10.96.0.15`.
+3. **Lookup:** Your `frontend` app simply makes a web request to `http://backend`. Before sending the data, the `frontend` Pod asks CoreDNS, _"What is the IP address for `backend`?"_
+4. **Resolution:** CoreDNS replies with `10.96.0.15`.
+5. **Routing:** The `frontend` Pod sends traffic to `10.96.0.15`, and Kubernetes seamlessly forwards it to one of the healthy `backend` Pods—even if those Pods were destroyed and recreated five minutes ago with completely new IPs.
+
+
+
+#### Traffic Management in Amazon EKS
+
+1\. Internal cluster communication:
+
+Service "type: **ClusterIP"**: Default Service type. \
+Cluster-scoped, Static, Virtual IP address, for the lifetime of the service
+
+
+
+2\. Exposes Applications running inside their EKS clusters to External Clients.\
+a. Through Services: \
+&#x20;   type:LoadBalancer: Creates an AWS Classic Load Balancer to serve external client traffic to app.
+
+<div data-with-frame="true"><figure><img src=".gitbook/assets/image (44).png" alt=""><figcaption></figcaption></figure></div>
+
+{% embed url="https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/" %}
+
+[https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html](https://docs.aws.amazon.com/eks/latest/userguide/network-load-balancing.html)
+
+&#x20;\
+b. Through Ingress:
+
+```yaml
+appVersion: v1
+kind: Service
+metadata: 
+  name: my-lb-service
+  namespace: lb           # should be in the same namespace as the workload pod 
+spec:
+  type: LoadBalancer
+  selector:
+    app: A
+  ports:
+  -  protocol: TCP
+     port: 80
+     TargetPort: 8080
+   
+```
+
+
+
+#### AWS Load Balancer Controller
+
+AWS Load Balancer Controller enables automatic deployment of Network Load Balancers (NLB) for service resources and Application Load Balancers (ALB) for ingress resources.
+
+
+
+Best practices for controller installation using Helm charts and implementing security through IAM roles for service accounts (IRSA).
+
+
+
+Annotations for advanced configuration options
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+### EKS Security
+
+#### ServiceAccount
+
+A **ServiceAccount** is an identity for a _pod_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By default, every namespace has one called `default`.
+
+It is used for two things:
+
+1. **Inside Kubernetes:** deciding what the pod can do against the Kubernetes API (via RBAC). For example, "this pod may list other pods."
+2. **Towards AWS:** with IRSA or Pod Identity, a service account is linked to an IAM role. Any pod using that service account gets that role's AWS permissions.
+
+```yml
+#This pod can now access S3 through my-app-s3-role, and a different pod without this service 
+#account can't.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: my-app-sa
+  namespace: prod
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/my-app-s3-role   # IRSA
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+  namespace: prod
+spec:
+  serviceAccountName: my-app-sa    # pod runs as this identity
+  containers:
+    - name: app
+      image: my-app:latest
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -14,3 +14,4 @@
 * [Page101: K8/ECS/EKS](page101-k8-ecs-eks.md)
 * [Amazon EKS - Knowledge Badge](amazon-eks-knowledge-badge.md)
 * [Amazon ECS - Knowledge Badge](amazon-ecs-knowledge-badge.md)
+* [Kubernetes\_Too\_Many\_Pods\_Troubleshooting\_Summary](kubernetes_too_many_pods_troubleshooting_summary.md)
