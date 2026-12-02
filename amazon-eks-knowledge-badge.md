@@ -71,7 +71,7 @@ Running Components in Control Plane Nodes:\
 • **kube-Controller Manager**: runs controller processes. eg node controller, deployment controller, etc. Provides **self-healing** ability to the cluster. Controllers continuously monitor the cluster's state, and when they detect a deviation from the desired state (such as when a pod fails, or when there aren't enough replicas running), they automatically take corrective action\
 • **kube-Scheduler:** responsible for scheduling pods on nodes.
 
-• Cloud Controller Manager: Initially part of K8s. later Cloud providers shipped wiuth their own.
+• Cloud Controller Manager: Initially part of K8s. Later, cloud providers shipped with their own.
 
 \
 &#x20;
@@ -94,7 +94,7 @@ Management component running in data Plane Nodes(Worker nodes):\
 
 <div align="left"><figure><img src=".gitbook/assets/image (28).png" alt="" width="375"><figcaption><p>Fault Tolerant + Hogh Availabilty</p></figcaption></figure></div>
 
-POD:  A **Pod** is the smallest deployable unit in Kubernetes that wraps one or more containers.\
+POD: A **Pod** is the smallest deployable unit in Kubernetes that wraps one or more containers.\
 While it's technically possible to have multiple containers in a pod, the best practice/recommended approach is to keep one container per pod for non-tightly coupled microservices. This design principle aligns with the single responsibility concept and makes applications easier to manage, scale, and troubleshoot.
 
 A **Pod** is a group of Linux processes (containers) that share the same isolated Linux namespaces—specifically the **network namespace**, **IPC namespace**, and **storage volumes**—so they behave as if they are running inside the same virtual machine.
@@ -102,7 +102,7 @@ A **Pod** is a group of Linux processes (containers) that share the same isolate
 **IMPORTANT**: Each Pod is allocated its own single IP address. \
 If an application needs its own unique IP address, then it needs its own POD.
 
-* **Shared within Pods** (across containers): Containers on the same Pod can communicate with each other as if they are on the same machine but still isolated from each other.
+* **Shared within Pods** (across containers): Containers on the same Pod can communicate with each other as if they are on the same machine, but still isolated from each other.
   * **Network:** All containers share one IP address and port space, meaning they talk to each other via **`localhost`** (and cannot bind to the same port number). i.e in **multi-container pods**, they behave as if they are in a single network and share the same IP address.
   * **Storage:** Mounted volumes (directories) can be read and written by all containers in the Pod.
   * **IPC (Inter-Process Communication):** Processes can communicate via System V IPC or POSIX message queues.
@@ -111,7 +111,7 @@ If an application needs its own unique IP address, then it needs its own POD.
   * **Process Tree (PID Namespace):** By default, each container only sees its own processes (though PID sharing can be enabled).
   * **Resource Limits (cgroups):** CPU and memory limits are enforced individually per container process.
 
-So, in case containers are **tightly packed** and need to communicate with each other very much, with shared storage requirements, we can have multiple containers in a single pod.
+So, in case containers are **tightly packed** and need to communicate with each other frequently, with shared storage requirements, we can have multiple containers in a single pod.
 
 **NOTE**: Because PODS are the smallest deployable unit in K8s and are scaled up and down as a unit, any number of containers it holds will also scale accordingly.\
 \
@@ -134,7 +134,7 @@ If anything related to a Pod needs to be changed/updated after its launch, it ne
 Node: **A physical** or virtual machine that provides the computing hardware to run those Pods.\
 **One-to-Many Relationship:** A single **Node** can host multiple **Pods** simultaneously, depending on its CPU and RAM capacity.
 
-For **fault tolerance** and **high availability**, at least start with min 2 Nodes or more, depending on the workload. In case a Node fails, any Pods running on that node will also go down.  Node and Pod scheduling is automatically handled by Kubernetes itself due to its self-healing nature. Cluster Control Plane is highly responsible for managing all this.
+For **fault tolerance** and **high availability**, at least start with a minimum of 2 Nodes or more, depending on the workload. In case a Node fails, any Pods running on that node will also go down.  Node and Pod scheduling is automatically handled by Kubernetes itself due to its self-healing nature. Cluster Control Plane is highly responsible for managing all this.
 
 \
 **INFO**: We can configure it to run certain Pods on certain Nodes using **Taints** and **Tolerations**.
@@ -190,7 +190,7 @@ Kubernetes creates a new ReplicaSet each time a new Deployment config is deploye
 
 **Why are services needed?**
 
-1. How do pods communicate:  Through IP or DNS name
+1. How do pods communicate: Through IP or DNS name
 2. Pods are **ephemeral**. When they die, a new pod takes their place with a **new IP** address and a new name. If a deployment controller manages them, each pod will have a **random hash** appended to the name of the pod
 3. So we cannot rely on the pod IP/DNS names, as they change whenever a pod dies, and a new one replaces it with a completely new identity.
 4. How do we **load balance** the incoming requests among various pod replicas? If there are 3 back-end pod replicas, how do we ensure requests are distributed to avoid overloading a single pod?
@@ -216,9 +216,9 @@ A Service only looks at **IP addresses and TCP/UDP ports**. It forwards raw netw
 
 4 main Types:
 
-• **ClusterIP**:  Exposes the Service on an internal IP, only reachable _inside_ the cluster (great for databases or internal microservices).\
+• **ClusterIP**: Exposes the Service on an internal IP, only reachable _inside_ the cluster (great for databases or internal microservices).\
 \
-• **NodePort**:  Opens a static port (between `30000–32767`) on _every_ Worker Node's IP address, allowing external traffic via `<NodeIP>:<NodePort>`.\
+• **NodePort**: Opens a static port (between `30000–32767`) on _every_ Worker Node's IP address, allowing external traffic via `<NodeIP>:<NodePort>`.\
 \
 • **LoadBalancer**: Provisions an external cloud load balancer (like AWS ELB or GCP Load Balancer) with a public IP that routes internet traffic into your cluster.\
 \
@@ -244,7 +244,7 @@ svc.cluster.local → Kubernetes service domain
 ```
 
 \
-**A** standard Kubernetes **Service** is a **Layer 4 (TCP/UDP) load balancer** (like an AWS **NLB** - Network Load Balancer), whereas \
+**A** standard Kubernetes **Service** is a **Layer 4 (TCP/UDP) load balancer** (like an AWS **NLB** — Network Load Balancer), whereas \
 An **AWS ALB** (Application Load Balancer) operates at **Layer 7 (HTTP/HTTPS)**—which in Kubernetes is the job of an **Ingress** (or Gateway API).
 
 
@@ -269,16 +269,16 @@ a **Service** (specifically `NodePort` or `LoadBalancer`) \
 \
 An **Ingress** (or **Gateway API**) resource.&#x20;
 
-**Ingress**: Sits in front of internal `ClusterIP` Services to expose multiple web apps through a **single external IP address**, routing traffic based on **domain names** (`://example.com`), and **URL paths** (`/api`, `/login`) while **handling SSL/TLS certificates.** \
+**Ingress**: Sits in front of internal `ClusterIP` Services to expose multiple web apps through a **single external IP address**, routing traffic based on **domain names** `://example.com` and **URL paths** (`/api`, `/login`) while **handling SSL/TLS certificates.** \
 This is the standard production choice for web applications and APIs.
 
 Two **core** **components** of Ingress:\
-The object spec(Ingress):  for defining traffic rules\
-The controller:  for implementing them. \
+The object spec(Ingress): for defining traffic rules\
+The controller: for implementing them. \
 An **Ingress** is a Kubernetes YAML configuration object that defines HTTP/HTTPS routing rules (like which URL path or domain goes to which Service), while \
 an **Ingress Controller** is the actual reverse-proxy application (like NGINX, Traefik, or AWS ALB) running inside your cluster that reads those rules and routes the live network traffic.
 
-An **Ingress** is only a YAML file with routing rules (e.g.,"`/api` goes to service A"). It does nothing by itself. Something has to read those rules and enforce them, and that something is the **Ingress Controller**.
+An **Ingress** is only a YAML file with routing rules (e.g., "`/api` goes to service A"). It does nothing by itself. Something has to read those rules and enforce them, and that something is the **Ingress Controller**.
 
 **Model 1:** In-cluster controller (NGINX, Traefik, HAProxy): The controller is a Pod, so the proxy lives inside the cluster. To reach it from outside, you put a Service in front of it.
 
@@ -303,7 +303,7 @@ Internet → Cloud LB (NLB/AlB) → NodePort → NGINX Pod → Service → App P
 
 
 
-Cloud-Managed Ingress Controller (AWS Load Balancer Controller, GKE Ingress):  As it is a controller, it will sit in the Control plane.<br>
+Cloud-Managed Ingress Controller (AWS Load Balancer Controller, GKE Ingress): As it is a controller, it will sit in the Control plane.<br>
 
 Here, the **AWS Load Balancer Controller** runs as a lightweight management Pod inside your cluster, **but it does NOT proxy any user traffic itself**. Instead, whenever you create an `Ingress` YAML, it calls the AWS API to configure a real **AWS Application Load Balancer (ALB)** living directly in your public subnets.
 
@@ -361,7 +361,7 @@ AWS-managed service; manages the Control Plane. EKS removes the operational burd
 <figure><img src=".gitbook/assets/image (41).png" alt=""><figcaption><p>All this is abstractedn form us, amanged by AWS solely.</p></figcaption></figure>
 
 Node Group Types: (based on **control** and **convenience**)\
-Managed Node Group:  EKS creates and manages the EC2 instances for us(including OS/AMI)\
+Managed Node Group: EKS creates and manages the EC2 instances for us(including OS/AMI)\
 Self-managed Node Group: We create & manage EC2, select our preferred Instance type, OS/AMI.\
 Fargate: Serverless, on-demand. We don't have control over our EC2.
 
@@ -372,7 +372,7 @@ Fargate: Serverless, on-demand. We don't have control over our EC2.
 **Cluster IAM Role/Cluster Service Role**:  \
 An IAM role that allows the EKS service to create and manage AWS resources necessary for operating your Kubernetes cluster, such as EC2 instances or load balancers. Without this role, EKS would not be able to interact with other AWS services, severely limiting its functionality.
 
-**The Control Plane IAM Role** is only for managing cluster infrastructure (like creating load balancers or network interfaces),     whereas \
+**The Control Plane IAM Role** is only for managing cluster infrastructure (like creating load balancers or network interfaces), whereas \
 Y**our application Pods on Worker Nodes** use a separate IAM role (via **IRSA** or **EKS Pod Identity**) to access AWS services like S3.\
 **Cluster IAM Role** (for the Control Plane) is strictly for **Kubernetes infrastructure operations**, not your business logic:
 
@@ -407,7 +407,7 @@ If you don't set up Pod Identity/IRSA, any Pod on that Worker Node falls back to
 A node group is a group of EC2 instances that supply compute capacity to your Amazon EKS cluster. You can add multiple node groups to your cluster.
 
 **Node IAM role**\
-To access other AWS services and resources, your nodes need an IAM role. Choose a role with the right permissions for your Nodes.\
+To access other AWS services and resources, your nodes need an IAM role. Choose a rolwith the right permissions for your Nodes.\
 The node IAM role **gives permissions to the `kubelet`** running on the node to make calls to the Kubernetes API and other AWS APIs on your behalf. This includes permissions to access **container registries** where your application containers are stored.
 
 When you create a managed node group, Amazon **EKS will create a service-linked role** for Amazon EKS to use to create and manage the managed node groups.
@@ -416,16 +416,12 @@ Trusted Identity: AWS Services (Services that can assume this Role)\
 Use Case: EC2\
 \
 Policy: \
-AmazonEKSWorkerNodePolicy: Allows AWS Amazon EKS worker nodes to connect to Amazon EKS Clusters.\
-AmazonEC2ContainerRegistryReadOnly: Provides read-only access to Amazon EC2 Container Registry repositories.\
-AmazonElasticContainerRegistryPublicReadOnly: Provides read-only access to Amazon ECR Public repositories.\
-Amazon\_EKS\_CNI\_Policy: This policy provides the Amazon VPC CNI Plugin (amazon-vpc-cni-k8s) the permissions it requires to modify the IP address configuration on your EKS worker nodes. This permission set allows the CNI to list, describe, and modify Elastic Network Interfaces on your behalf. https://github.com/aws/amazon-vpc-cni-k8s<br>
+• **AmazonEKSWorkerNodePolicy**: Allows AWS Amazon EKS worker nodes to connect to Amazon EKS Clusters.\
+• **AmazonEC2ContainerRegistryReadOnly**: Provides read-only access to Amazon EC2 Container Registry repositories.\
+• **AmazonElasticContainerRegistryPublicReadOnly**: Provides read-only access to Amazon ECR Public repositories.\
+• **Amazon\_EKS\_CNI\_Policy**: This policy provides the Amazon VPC CNI Plugin (amazon-vpc-cni-k8s) the permissions it requires to modify the IP address configuration on your EKS worker nodes. This permission set allows the CNI to list, describe, and modify Elastic Network Interfaces on your behalf. https://github.com/aws/amazon-vpc-cni-k8s<br>
 
-**NOTE**:  **Bottlerocket** is an open-source operating system(AMI) developed by AWS specifically for running containers. It's designed with security, operations, and manageability in mind, featuring a minimalist design that reduces the attack surface and improves resource utilization.
-
-
-
-#### Service Account:
+**NOTE**: **Bottlerocket** is an open-source operating system(AMI) developed by AWS specifically for running containers. It's designed with security, operations, and manageability in mind, featuring a minimalist design that reduces the attack surface and improves resource utilization.
 
 #### Fargate Profile
 
@@ -595,7 +591,7 @@ metadata:
 **3 situations when you need an annotation**:
 
 1. **You are configuring a cloud-specific feature that doesn't exist in standard Kubernetes:**
-   * _Examples:_ Making an AWS ALB `internet-facing`, attaching an AWS ACM SSL certificate (`alb.ingress.kubernetes.io/certificate-arn`), or requesting an internal AWS NLB on a `Service`.
+   * _Examples:_ Making an AWS ALB `internet-facing`, attaching an AWS ACM SSL certificate (`alb.ingress.kubernetes.io/certificate-arn`) or requesting an internal AWS NLB on a `Service`.
    * _How to find it:_ Search `"AWS Load Balancer Controller annotations"`—every single one starts with `alb.ingress.kubernetes.io/` (for Ingress) or `service.beta.kubernetes.io/aws-load-balancer-` (for Services).
 2. **You are configuring a third-party Ingress Controller's behavior:**
    * _Examples:_ URL rewriting, rate-limiting, or max body upload size in NGINX (`nginx.ingress.kubernetes.io/rewrite-target`).
@@ -634,7 +630,7 @@ Kubernetes Volumes components:\
 • Persistent Volume Claims (PVCs) \
 • Storage Classes
 
-Persistent Volumes define the actual storage resources available for the cluster - they're like an inventory of available storage. PVCs, on the other hand, are requests for storage by users/applications,\
+Persistent Volumes define the actual storage resources available for the cluster — they're like an inventory of available storage. PVCs, on the other hand, are requests for storage by users/applications,\
 PVs can be created in two ways: statically and dynamically. \
 **Static provisioning:** explicitly creating storage using a manifest file. Here, a PVC binds to an entire PV, not a "segment" or slice of it.
 
@@ -657,7 +653,7 @@ A PV is the actual piece of physical or cloud storage in the cluster. While Pods
 
 A PVC is a request for storage made by a developer/application. Your **Pod mounts the PVC**, not the underlying disk directly.
 
-A PVC and PV bind **one-to-one** and exclusively - once bound, the pairing holds until the PVC is deleted. When a PVC is deleted, the PV moves to `Released` and its **reclaim policy** decides what happens: `Delete` removes the backing volume; `Retain` keeps the PV (and data) but it will not rebind automatically - an admin must clean it and remove the old `claimRef` first. A `Released` PV that "won't bind" to a new PVC is expected behavior, not a bug.
+A PVC and PV bind **one-to-one** and exclusively - once bound, the pairing holds until the PVC is deleted. When a PVC is deleted, the PV moves to `Released` and its **reclaim policy** decides what happens: `Delete` removes the backing volume; `Retain` keeps the PV (and data) but it will not rebind automatically — an admin must clean it and remove the old `claimRef` first. A `Released` PV that "won't bind" to a new PVC is expected behavior, not a bug.
 
 You attach a PVC to your Pod configuration so your app has a place to save files.\
 **What it defines:** How much space the app needs (e.g., `10Gi`), which StorageClass tier it wants, and how the volume will be accessed (`AccessModes`):&#x20;
@@ -692,16 +688,10 @@ StatefulSets are for workloads that need stable identity and persistent storage 
 • Ordered rollout and scale behavior by default
 
 A StatefulSet also provides an important safety property: **at most one pod per identity**. \
-Before replacing `app-1`, the controller must be certain the old `app-1` is gone - two processes writing the same volume or claiming the same cluster membership would corrupt data. \
+Before replacing `app-1`, the controller must be certain the old `app-1` is gone — two processes writing the same volume or claiming the same cluster membership would corrupt data. \
 This is why StatefulSet pods on a failed node are not replaced automatically until the node object is deleted or the pod is force-deleted:
 
 
-
-
-
-<br>
-
-<br>
 
 #### Required Companion: Headless Service <a href="#required-companion-headless-service" id="required-companion-headless-service"></a>
 
@@ -801,7 +791,7 @@ EBS CSI Driver Controller (`ebs.csi.aws.com`)
 * **Storage Type & Access:** Block storage (`ReadWriteOnce`), bound to a **single Availability Zone** (AZ).&#x20;
 * **Best For:** **Single-pod stateful** workloads and **databases** (PostgreSQL, MySQL) needing low-latency block I/O.
 * **Key Notes:** Runs on EC2 nodes (not supported on Fargate or EKS Hybrid Nodes); \
-  Volume attachment/detachment can add startup latency across pod rescheduling.
+  Volume attachment/detachment can add startup latency during pod rescheduling.
 
 EFS CSI Driver Controller (`efs.csi.aws.com`)
 
@@ -820,14 +810,14 @@ S3 CSI Driver Controller (`s3.csi.aws.com`)
 
 **Other Notables:**\
 **Amazon EC2 Instance Store CSI Driver (`lis.csi.aws.com`).**\
-**Amazon FSx for Lustre (`fsx.csi.aws.com`):**  High-performance parallel file system geared toward **HPC**, **AI/ML** training, and massive batch data processing rather than transactional databases.\
+**Amazon FSx for Lustre (`fsx.csi.aws.com`):** High-performance parallel file system geared toward **HPC**, **AI/ML** training, and massive batch data processing rather than transactional databases.\
 **Longhorn:** Cloud-agnostic, Lightweight, CNCF-backed distributed **block storage** that replicates volumes across nodes and backs up snapshots to S3
 
 
 
 #### Kubernetes StatefulSets, Replication & AWS DevOps Architecture&#x20;
 
-1\. **Why Databases Need Separate Storage Per Pod.** When running databases in Kubernetes  `StatefulSet`, each pod gets its own dedicated `PersistentVolumeClaim` (`volumeClaimTemplates`) rather than sharing a single volume:
+1\. **Why Databases Need Separate Storage Per Pod.** When running databases in Kubernetes `StatefulSet`, each pod gets its own dedicated `PersistentVolumeClaim` (`volumeClaimTemplates`) rather than sharing a single volume:
 
 * **Data Corruption Prevention:** Standard databases cache data in RAM (Buffer Pools). If a secondary pod reads disk files while the primary modifies them in memory, it reads incomplete writes ("torn pages") and corrupted indexes.
 * **Split-Brain Protection:** If a network glitch promotes a secondary pod while the primary is still alive, shared storage causes both primaries to overwrite the exact same disk blocks simultaneously, permanently destroying the database.
@@ -896,7 +886,7 @@ Templating Engine and Lifecycle Management Capabilities: It helps manage the rel
 
 Standardizing Kubernetes deployments. Improves productivity by reducing repetitive configuration tasks and minimizing deployment errors across environments.
 
-**Helm Charts**:  Used to package application resources and dependencies together.&#x20;
+**Helm Charts**: Used to package application resources and dependencies together.&#x20;
 
 Helm Chart Structure:\
 chart-name/            # Helm Chart Name \
@@ -928,7 +918,7 @@ Health Checks for Kubernetes Application
 This is different from Readiness Probes in that Liveness Probes focus on detecting and recovering from application failures rather than managing traffic flow.
 
 **Readiness**: Determines when a container application is ready to accept requests. \
-<mark style="color:red;">**IMPORTANT**</mark>: Incoming traffic **will not be forwarded** to the particular Pod until its container has passed all the readiness checks defined by the readiness probe. Readiness Probes serve as a traffic control mechanism - if a pod fails its readiness check, it's removed from the service's endpoint list, ensuring that no traffic is routed to pods that aren't ready to handle requests.
+<mark style="color:red;">**IMPORTANT**</mark>: Incoming traffic **will not be forwarded** to the particular Pod until its container has passed all the readiness checks defined by the readiness probe. Readiness Probes serve as a traffic control mechanism — if a pod fails its readiness check, it's removed from the service's endpoint list, ensuring that no traffic is routed to pods that aren't ready to handle requests.
 
 ```yaml
 livenessProbe:
@@ -956,7 +946,7 @@ on:
     branches:
       - main
     paths:
-      - 'helm/orders/**'
+      - 'helm/orders/**.'
       - '.github/workflows/main.yaml'
   workflow_dispatch:
     inputs:
@@ -1105,19 +1095,19 @@ The <mark style="color:red;">**biggest catch is IP exhaustion**</mark>. Because 
 A **CNI (Container Network Interface)** <mark style="color:red;">**plugin**</mark> is the networking equivalent of CSI—while CSI manages **storage** for pods, CNI manages **networking** (assigning IP addresses to pods and enabling pod-to-pod and pod-to-network communication).
 
 **Amazon VPC CNI** (Default in EKS): \
-Designed by AWS specifically for AWS EKS. Comes pre-installed with the EKS cluster. Runs as a DaemonSet (aws-node), ie AWS EKS ships with VPC CNI plug-in by default.
+Designed by AWS specifically for AWS EKS. Comes pre-installed with the EKS cluster. Runs as a DaemonSet (aws-node), AWS EKS ships with the VPC CNI plug-in by default.
 
 * **How it works:** Assigns real **AWS VPC IP addresses** directly to Kubernetes pods using Elastic Network Interfaces (ENIs) attached to your EC2 worker nodes.
 * **Pros:** Native AWS performance (no overlay network encapsulation overhead), direct integration with VPC Security Groups (Security Groups for Pods), VPC Flow Logs, and AWS load balancers.
 * **Cons / Caveats:** Can exhaust VPC subnet IPv4 addresses quickly on large clusters (<mark style="color:red;">mitigated</mark> using **Prefix Delegation** or IPv6), and does **not natively enforce Kubernetes `NetworkPolicy`** unless enabled via its built-in eBPF network policy engine.
 
-Popular Third-Party Alternatives CNI Plugins for EKS. You can run these either in **overlay mode** (completely replacing the AWS VPC CNI to **save VPC IPs**) or in **chaining mode** (keeping AWS VPC CNI for IP allocation while adding advanced policy/observability features):  **Calico**/\
+Popular Third-Party Alternatives CNI Plugins for EKS. You can run these either in **overlay mode** (completely replacing the AWS VPC CNI to **save VPC IPs**) or in **chaining mode** (keeping AWS VPC CNI for IP allocation while adding advanced policy/observability features): **Calico**/\
 **Cilium**: Uses **eBPF** instead of `iptables` for high-performance routing, L3–L7 Network Policies.
 
 
 
 ```shellscript
-#VPC CNI runs as DaemonSets in EKS cluster
+#VPC CNI runs as DaemonSets in an EKS cluster
 kubectl get ds -A                            # -A for all namespaces
 
 kubectl get node
@@ -1132,12 +1122,12 @@ kubectl describe pod -o wide
 
 Ref:\
 [https://github.com/aws/amazon-vpc-cni-k8s](https://github.com/aws/amazon-vpc-cni-k8s)\
-[https://docs.aws.amazon.com/eks/latest/userguide/pod-networking-use-cases.html](https://docs.aws.amazon.com/eks/latest/userguide/pod-networking-use-cases.html)\
+[htConfigurations.amazon.com/eks/latest/userguide/pod-networking-use-cases.html](https://docs.aws.amazon.com/eks/latest/userguide/pod-networking-use-cases.html)\
 [https://docs.aws.amazon.com/eks/latest/userguide/cni-iam-role.html](https://docs.aws.amazon.com/eks/latest/userguide/cni-iam-role.html)<br>
 
 #### Service Discovery:
 
-What is a Service in K8s: Network Abstraction as configuration. **Network abstraction** hides complex underlying network hardware, protocols, and routing details behind a simplified interface.\
+What is a Service in K8s: Network Abstraction as Configuration. **Network abstraction** hides complex underlying network hardware, protocols, and routing details behind a simplified interface.\
 • Exposes Applications over the network by providing a stable endpoint to ephemeral Pods.\
 • Selects Pods using a selector \
 • Does the load balancing&#x20;
@@ -1185,19 +1175,19 @@ Here is what happens step-by-step when a `frontend` Pod wants to talk to a `back
 
 a. Through Service \
 &#x20;   "type: **ClusterIP"**: Default Service type. \
-&#x20;   Cluster-scoped, Static, Virtual IP address, for the lifetime of the service
+&#x20;   Cluster-scoped, Static, Virtual IP address for the lifetime of the service
 
 
 
-2\. Exposes Applications running inside their EKS clusters to **External Traffiic** Clients.\
+2\. Exposes Applications running inside their EKS clusters to **external client traffic**.\
 \
 a. Through Services: \
-&#x20;   type:LoadBalancer: Creates an AWS Classic Load Balancer to serve external client traffic to app.\
+&#x20;   type: LoadBalancer: Creates an AWS Classic Load Balancer to serve external client traffic to the app.\
 &#x20;   Uses AWS Cloud Controller Manager(old)
 
 b. Through Services:\
-&#x20;   type:Loadbalancer: Creates an AWS NLB. \
-&#x20;   Uses latest AWS Load Balancer Controller.
+&#x20;   type: LoadBalancer: Creates an AWS NLB. \
+&#x20;   Uses the latest AWS Load Balancer Controller.
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (44).png" alt=""><figcaption></figcaption></figure></div>
 
@@ -1207,8 +1197,8 @@ b. Through Services:\
 
 &#x20;\
 3\. Through Ingress:\
-&#x20;   type:Ingress. Creates an AWS ALB. \
-&#x20;   Uses latest AWS Load Balancer Controller.
+&#x20;   type: Ingress. Creates an AWS ALB. \
+&#x20;   Uses the latest AWS Load Balancer Controller.
 
 ```yaml
 appVersion: v1
@@ -1233,29 +1223,29 @@ spec:
 
 Before this, we had **AWS Cloud Controller Manager(CCM).**
 
-Responsibility for Cloud specific function:\
-• Watching for Service Object\
-• Creating Classic Load Balancer automatically (when service type:Loadbalancer is invoked)
+Responsibilities for cloud-specific functions:\
+• Watching for ServiceObjects\
+• Creating a Classic Load Balancer automatically (when service type: LoadBalancer is invoked)
 
-When we create Service "type:Loadbalancer", CCM creates a CLB by default.\
-Limited in functionalty and development work has been stopped,no feature update; only receives bug-fix and security updates.
+When we create a Service "type: LoadBalancer", CCM creates a CLB by default.\
+Limited in functionality, and development work has stopped; no feature updates; only receives bug-fix and security updates.
 
 **AWS Load Balancer Controller(LBC)**: Latest,Modern\
 Comes with More Advanced feature Configuration (using **Annotations**)\
-Enables to use more advanced AWS Load Balancer(like NLB, ALB).
+Enables the use of more advanced AWS Load Balancers (like NLB, ALB).
 
 \
 Enables automatic deployment of Network Load Balancers (NLB) for service resources and Application Load Balancers (ALB) for ingress resources.\
-For Service resource, it can provision Network Load balancer.\
-For Ingress resource, it can provision Application Load Balancer.
+For the Service resource, it can provision a Network Load Balancer.\
+For Ingress resources, it can provision an Application Load Balancer.
 
 {% embed url="https://docs.aws.amazon.com/eks/latest/userguide/aws-load-balancer-controller.html" %}
 
 {% embed url="https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/installation" %}
 
 **Best Practices** for Controller Installation & Security:  \
-**Use HELM** to deploy AWS Load Balancer Controller to EKS Cluster using official AWS EKS Helm chart. The AWS Load Balancer Controller must be installed separately - it's not included by default in EKS clusters.\
-**Prefer IRSA**: "IAM Role for Service Account" when installing Controller.
+**Use HELM** to deploy AWS Load Balancer Controller to an EKS Cluster using the official AWS EKS Helm chart. The AWS Load Balancer Controller must be installed separately — it's not included by default in EKS clusters.\
+**Prefer IRSA** "IAM Role for Service Account" when installing the Controller.
 
 
 
@@ -1265,7 +1255,7 @@ For Ingress resource, it can provision Application Load Balancer.
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (45).png" alt=""><figcaption></figcaption></figure></div>
 
-Using Annotations: (For advanced Configration)\
+Using Annotations (For advanced configuration)\
 Attach metadata to Kubernetes resources.
 
 {% code title="" %}
@@ -1282,16 +1272,16 @@ metadata:
 spec:
   ...
   type: LoadBalancer
-  loadBalancerClass: service.k8s.aws/nlb  #AWS LCB provision internal NLB by default.
+  loadBalancerClass: service.k8s.aws/nlb  #AWS LCB provisions an internal NLB by default.
 ```
 {% endcode %}
 
-<mark style="color:red;">**IMPORTANT**</mark>: NLB Scheme: (internal/internet-facing): AWS LCB provision internal NLB by default.\
+<mark style="color:red;">**IMPORTANT**</mark>: NLB Scheme (internal/internet-facing): AWS LCB provisions an internal NLB by default.\
 LB Target Type: \
 NLB ---> AWS EC2 Target Group ---> Targets (Instance/IP)
 
 \
-Instance Target. : Traffic from NLB to  any cluster Node. Node forwards it to POD.(HOP and latency)\
+Instance Target. : Traffic from NLB to any cluster Node. The node forwards it to the POD. (HOP and latency)\
 IP Target.            : Traffic from NLB to POD IP **directly. (RECOMMENDED)**
 
 
@@ -1304,23 +1294,23 @@ IP Target.            : Traffic from NLB to POD IP **directly. (RECOMMENDED)**
 
 Expose **web-based applications(HTTP/HTTPS)** to external clients using **Layer 7** routing through Application Load Balancers (ALB).
 
-An Ingress resource using the AWS Load Balancer Controller will provision Application Load Balancer.
+An Ingress resource using the AWS Load Balancer Controller will provision an Application Load Balancer.
 
 <figure><img src=".gitbook/assets/image (46).png" alt=""><figcaption></figcaption></figure>
 
-Ingress defines routing rules, to route the traffic to backend specific **services. The Ingress resources depends on Kubernets services resource, as backend services are the one responsible for grouping the pods of matching labels using label selectors.**
+Ingress defines routing rules to route the traffic to backend-specific **services. The Ingress resources depend on backend-specific Service resources, as backend services are responsible for grouping the pods with matching labels using label selectors.**
 
 <figure><img src=".gitbook/assets/image (47).png" alt=""><figcaption></figcaption></figure>
 
 
 
-Unlike Service resource, which supports single application service to be exposed, Ingress can support multiple application services using multipe service routing paths.
+Unlike the Service resource, which supports a single application service to be exposed, Ingress can support multiple application services using multiple service routing paths.
 
 
 
 Though both move traffic to backends,  \
 **ALB / Ingress** performs content-aware <mark style="color:red;">**routing**</mark> at Layer 7 (HTTP/HTTPS), while \
-**NLB / Services** performs connection- or flow-level <mark style="color:red;">**forwarding**</mark> at Layer 4 (TCP/UDP/TLS) or cluster service endpoints.
+**NLB / Services** perform connection- or flow-level <mark style="color:red;">**forwarding**</mark> at Layer 4 (TCP/UDP/TLS) or cluster service endpoints.
 
 
 
@@ -1356,8 +1346,8 @@ spec:
 ```
 {% endcode %}
 
-**IMPOTANT**: An Ingress resource does not have a **type** field. It uses **spec.ingressClassName** to specify **which** Ingress controller should process its routing rules.\
-T**here are dozens of different Ingress controllers Options(**&#x4B;ubernetes doesn't ship with a built-in Ingress controller.**),** and you can **even** run **multiple Ingress controllers simultaneously** inside the same Kubernetes cluster.
+**IMPORTANT**: An Ingress resource does not have a **type** field. It uses **spec.ingressClassName** to specify **which** Ingress controller should process its routing rules.\
+T**here are dozens of different Ingress controller options (**&#x4B;ubernetes doesn't ship with a built-in Ingress controlle&#x72;**),** and you can **even** run **multiple Ingress controllers simultaneously** inside the same Kubernetes cluster.
 
 **NGINX**, **AWS Load Balancer Controller (ALB)**, **Traefik**, **HAProxy**, **Envoy / Contour**, **Istio**, **Kong**, or **GCE (Google Cloud)**
 
@@ -1366,7 +1356,7 @@ T**here are dozens of different Ingress controllers Options(**&#x4B;ubernetes do
 * **`ingressClassName: alb`** for public web apps that need AWS WAF.
 * **`ingressClassName: nginx-internal`** for internal microservices or traffic arriving via an NLB with a static IP.
 
-Without `ingressClassName`, every installed controller would try to claim and process every `Ingress` object in the cluster, causing conflicts.
+Without `ingressClassName` every installed controller would try to claim and process every `Ingress` object in the cluster, causing conflicts.
 
 
 
@@ -1382,18 +1372,18 @@ NetworkPolicy allows you to specify how a **Pod** is allowed to communicate with
 Note: Network Policy is **disabled by default.** Please view the documentation for instructions\
 to enable on EKS clusters v1.25 or later.
 
-Defining of network policy is part of core K8s , its implementation is left with CNI. \
-In AWS VPC\_CNI is required.
+Defining network policy is part of core K8s; its implementation is left to the CNI. \
+In AWS, VPC\_CNI is required.
 
 
 
 **Kubernetes (without a policy)** is **Default Allow**.
 
-**A NetworkPolicy object (once applied to Pod)** is **Default Deny** (an allowlist).\
-All traffic is allowed untill a policy selector matches a POD.\
-Once enabled on a Pod, all traffic which does not have specific rules defined for gets denied.
+**A NetworkPolicy object (once applied to a Pod)** is **Default Deny** (an allowlist).\
+All traffic is allowed until a policy selector matches a POD.\
+Once enabled on a Pod, all traffic that does not have specific rules defined gets denied.
 
-Kubernetes NetworkPolicies do not have a `DENY` action—they only have `ALLOW` rules.
+Kubernetes NetworkPolicies do not have an `DENY` action—they only have `ALLOW` rules.
 
 How it Works in Practice:\
 Imagine you have a Pod with the label `app: database`.
@@ -1404,19 +1394,19 @@ Imagine you have a Pod with the label `app: database`.
 
 
 
-Network Policy is defined seperately for:\
+Network Policy is defined separately for:\
 **Ingress:** Traffic inward to Pod\
 **Egress:** traffic outward from Pod
 
 Direction Matters (Ingress vs. Egress)\
 It applies separately to incoming and outgoing traffic depending on what is listed in the policy's `policyTypes`:
 
-* If a policy only specifies `Ingress`, incoming traffic becomes **default deny**, while outgoing (`Egress`) traffic remains **default allow**.
+* If a policy only specifies `Ingress` incoming traffic becomes **default deny**, while outgoing (`Egress`) traffic remains **default allow**.
 * Traffic is only locked down in the specific direction(s) that a policy targets.
 
 \
-Here, in this case NetworkPolicy is attached to POD A, means it will govern traffic flow for this POD. By default, when a NetworPolicy is aatched to any POD, it is deny by default in nature. So, we explicitly needs to ALLOW the traffic(incomg/outgoing both). \
-So, here POD A is allowed to only have incoming traffic from POD B only.\
+Here, in this case, NetworkPolicy is attached to POD A, which means it will govern traffic flow for this POD. By default, when a NetworkPolicy is attached to any POD, it is deny-by-default in nature. So, we explicitly need to ALLOW the traffic(incomg/outgoing both). \
+So, here POD A is allowed to have only incoming traffic from POD B.\
 Kind of Stateless in nature.
 
 {% code title="" %}
@@ -1471,7 +1461,7 @@ spec:
 
 
 
-#### Advanded: IPv6
+#### Advanced: IPv6
 
 Why Use:\
 • No issue of IPs exhaustion like in IPv4(when too many PODS). IPv6 address space is too big.\
@@ -1479,45 +1469,45 @@ Why Use:\
 
 Why Not Use:\
 • Complicated\
-• Still some devices do not support IPV6
+• Still, some devices do not support IPV6
 
-PODS and Services will only have IPv6 (IPv6 is **singleStack** i.e only/all public)\
+PODS and Services will only have IPv6 (IPv6 is **single-stack,** i.e only/all public)\
 Node will have IPv4 and IPv6 both.(IPv4 is **duslStack** i.e Private and Public both)
 
-This needs to be decided when creating the EKS cluster to enable or not. Once created, it cannot be altered.\
+This needs to be decided when creating the EKS cluster: enable or not. Once created, it cannot be altered.\
 \
 **Traffic Flow**
 
-**•** All POD to POD communication happpens via using IPv6\
-**• PODS** in private subnets use **egress-only-internet-gateway** to communicate with internet.
+**•** All POD-to-POD communication happens via using IPv6\
+**• PODS** in private subnets use **egress-only-internet-gateway** to communicate with the internet.
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (48).png" alt="" width="324"><figcaption></figcaption></figure></div>
 
 In IPv6, there is no requirement to NAT(private->public). IPv6 addresses are globally unique and natively routable, so pods do not use NAT or public/private IPv4 translation.\
-Unlike in IPv4, where we require to map private IPv4 address to public IPv4 address space using DNAT, in order to be able to communicate on to the internet, each IPv6 address is capable of communicating directly to internet with its own IP address. There is no such concept of private and public space in IPv6.
+Unlike in IPv4, where we require translating a private IPv4 address to public IPv4 address space using DNAT, in order to be able to communicate on to the internet, each IPv6 address is capable of communicating directly to the internet with its own IP address. There is no such concept of private and public space in IPv6.
 
-But it also creates a security concern, where in workload which you donot want to be accessible from internet(like in case of private subnet space), but having IPv6 addres, allows the same IP to be routable to the **internet IPv6 endpoints.** The same IP can be used to access the worload from the internet, which we donot want .&#x20;
+But it also creates a security concern: in a workload you do not want to be accessible from the internet (like in the case of private subnet space), having IPv6 addresses allows the same IP to be routable to the **internet IPv6 endpoints.** The same IP can be used to access the workload from the internet, which we do not want.&#x20;
 
-Although IPv6 have no private address space and everything is internet routable, AWS allows uo to create a private subnet space using                 egrees-only-internet-gateway concept.
+Although IPv6 has no private address space and everything is internet-routable, AWS allows us to create a private subnet space using the egress-only-internet-gateway concept.
 
 \
 In that case, AWS have **egress-only-internet-gateway**, which allows these IP address space to go to internet, but ingress i.e someone trying to initiate the connection directly to that POD using the IPv6 will be denied.\
 **Outbound IPv6 from Private Subnets:** Adding `::/0` pointing to an <a href="https://www.google.com/goto?url=CAESigEBxCJF16S0X1ofgr97cyX6srqwuvzwNgDJ8FwZ_Ar-gK_LJqAXarJqsXF-eTclFSWCvjf9Q8vm1zYJt2MLvSxAqybTcdn8cfZWdi2YkVwP1ja7H2rhUi2tbDST5R8GfA3o4g9Q8DfVz21ikfRHRLeUujyaW95RsCgbR5TP3vUFDLJ32Jh6x5Z14Zo" target="_blank">egress-only internet gateway</a> in the private subnet route table lets pods initiate outbound IPv6 connections to the internet while blocking unsolicited inbound IPv6 connections.\
 EIGW is stateful (return traffic for pod-initiated sessions is allowed). You cannot attach a security group directly to an EIGW. Use SG and NACL at Node/Pod lvl.
 
-**IPv4 External Endpoints:** An **EIGW only handles IPv6**. If pods in IPv6 clusters need to reach IPv4-only endpoints outside the VPC, EKS uses an egress-only IPv4 mechanism (such as NAT64/DNS64 or EKS egress-only IPv4 support). PODs will use worked Node IPv4 to communicate with IPv4 external endpoints.
+**IPv4 External Endpoints:** An **EIGW only handles IPv6**. If pods in IPv6 clusters need to reach IPv4-only endpoints outside the VPC, EKS uses an egress-only IPv4 mechanism (such as NAT64/DNS64 or EKS egress-only IPv4 support). Pods will use the worker node IPv4 to communicate with IPv4 external endpoints.
 
 \
-&#x20;                                                                   **IPv4 Internet Endpoint**
+&#x20;                                                                               **IPv4 Internet addresses**
 
 <figure><img src=".gitbook/assets/image (49).png" alt="" width="321"><figcaption></figcaption></figure>
 
 {% embed url="https://aws.amazon.com/blogs/containers/amazon-eks-launches-ipv6-support/" %}
 
 Resources:\
-AWS **EKS Networking Best Practise**: [https://docs.aws.amazon.com/eks/latest/best-practices/networking.html](https://docs.aws.amazon.com/eks/latest/best-practices/networking.html)
+**AWS EKS Networking Best Practice**: [https://docs.aws.amazon.com/eks/latest/best-practices/networking.html](https://docs.aws.amazon.com/eks/latest/best-practices/networking.html)
 
-AWS Bogs: \
+AWS Blogs: \
 [De-mystifying cluster networking for Amazon EKS worker nodes](https://aws.amazon.com/blogs/containers/de-mystifying-cluster-networking-for-amazon-eks-worker-nodes/)
 
 [Exposing Kubernetes Applications, Part 1: Service and Ingress Resources](https://aws.amazon.com/blogs/containers/exposing-kubernetes-applications-part-1-service-and-ingress-resources/)
@@ -1526,39 +1516,120 @@ AWS Bogs: \
 
 <br>
 
-### AutoScaling & Cost Optmimisation
+### AutoScaling & Cost Optimisation
 
-HPA, VPA(ClusterAutoScaler), KEDA and Karpenter.
+**AutoScaling:** \
+**Resilience:** Right capacity size for workload \
+**Cost-efficiency:** Elastically adjusting the right capacity size for the workload, so we don't pay unnecessarily for extra capacity.
 
-AutoScaling in Kubernetes: Resilience & Cost-Efficiency.
+**Types**:\
+**Vertical Scaling**:      Replacing the current capacity size with a larger single capacity.\
+**Horizontal Scaling**:  Adding the same capacity size in greater numbers.
 
-HPA: Horizontal POD Scaling\
-HPA with Metrics Server for basic CPU and memory scaling.\
-Prometheus integration for advanced metric-based scaling.\
-Kubernetes Event Driven Autoscaling(KEDA) for event-driven scaling with various AWS services
+**Two Dimensions of AutoScaling in K8s:**\
+• **Kubernetes Workload Pod Layer (HPA/VPA/KEDA)**: Pods auto-scale based on the load requirements. Adjusts **either** the **size of your Pods** or **how many copies of a Pod** are running.\
+\
+• **Data Plane Node Layer (ClusterAutoScaler/Karpenter)**: Host worker nodes auto-scale in order to host the growing pod demand. Watches for Pods stuck in `Pending` (because existing nodes are full) and adds or removes underlying EC2 virtual machines.
+
+**Pod Scaler + Node Scaler:** Pair one Pod-level scaler with one Node-level scaler—for example, **HPA/KEDA + Karpenter**.
+
+**The Chain Reaction:**
+
+1. Traffic spikes (or queue depth rises), so **HPA/KEDA** creates 10 new Pods (or **VPA** makes existing Pods bigger).
+2. Existing EC2 nodes run out of CPU/RAM, leaving new Pods stuck in `Pending`.
+3. **Karpenter** (or **Cluster Autoscaler**) sees the `Pending` Pods and provisions new EC2 instances to run them.
+
+VPA vs. HPA vs. KEDA vs. Cluster Autoscaler vs. Karpenter
+
+| Tool                   | Layer | Scaling Type                                  | Trigger / Mechanism                                            | Best For                                                                                                  |
+| ---------------------- | ----- | --------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **VPA**                | Pod   | **Vertical** (bigger/smaller Pods)            | Historical CPU & memory usage                                  | Stateful apps, databases, or jobs that can't easily run multiple replicas                                 |
+| **HPA**                | Pod   | **Horizontal** (more/fewer Pods)              | Real-time CPU, memory, or basic custom metrics                 | Stateless web APIs and microservices with steady traffic patterns                                         |
+| **KEDA**               | Pod   | **Horizontal** (event-driven + scale-to-zero) | External event queues (SQS, Kafka, RabbitMQ, Prometheus, cron) | Queue workers, batch processors, and spiky workloads that should drop to 0 Pods when idle                 |
+| **Cluster Autoscaler** | Node  | **Infrastructure** (EC2 Auto Scaling Groups)  | Unschedulable (`Pending`) Pods / underutilized nodes           | Traditional AWS EKS setups using pre-configured EC2 Auto Scaling Groups                                   |
+| **Karpenter**          | Node  | **Infrastructure** (direct EC2 Fleet API)     | Unschedulable (`Pending`) Pods (provisioned in seconds)        | Modern AWS EKS clusters needing fast provisioning, Spot optimization, and automatic instance right-sizing |
+
+HPA: A controller that runs in the control plane, responsible for horizontally scaling the workload pods in worker nodes.\
+Continuously checks the MetricsStore for various metrics, and when a set threshold is breached, it triggers Pod scaling by adjusting the deployment replica count to meet the metric target.
+
+{% code title="HPA with Metricse" %}
+```yaml
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name:
+  namespace:
+spec:
+  minReplicas: 
+  maxReplicas:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: abc
+  metrics:
+  -  type: Resource
+     resource:
+       name; cpu
+       target:
+         type: Utilization
+         averageUtilization: 70
+
+```
+{% endcode %}
 
 
 
+Metric Store:\
+• HPA with Metrics Server: for only basic CPU- and memory-based scaling. Runs as a separate Pod on the cluster worker node in the kube-system namespace, very lightweight in terms of resource usage.\
+Metric Server queries the worker node's kubelet in order to fetch the CPU/mem metric data for each Pod running on their nodes.\
+It then presents that data as an **aggregate average** for an **entire deployment** via its Metrics API, which HPA queries regularly.
 
+<figure><img src=".gitbook/assets/image (51).png" alt=""><figcaption></figcaption></figure>
 
 \
-<br>
+• Prometheus: for advanced metric-based scaling.
+
+<figure><img src=".gitbook/assets/image (52).png" alt=""><figcaption></figcaption></figure>
+
+\
+• **Kubernetes Event-Driven Autoscaling (KEDA):** for event-driven scaling with various AWS services.\
+On AWS, it supports autoscaling from events and metrics in Amazon DynamoDB, Amazon Kinesis, Amazon Simple Queue Service (SQS), and Amazon CloudWatch, with support for many more, including MongoDB, RabbitMQ, and Apache Kafka. KEDA has its **own controller,** which you run in your cluster, and its own custom resource definition (CRD), which defines the scaling policy.
+
+<figure><img src=".gitbook/assets/image (53).png" alt="" width="362"><figcaption></figcaption></figure>
+
+KEDA behaves slightly differently from the previous metric store integrations, as **it actually creates the HPA resource on your behalf** and **configures itself as the metric store for HPA** to then query. It then starts polling SQS to check the message queue length and exposes this to HPA. HPA, like before, then manages the replica count in the deployment.
+
+{% code title="" %}
+```yaml
+apiVersion: keda.sh/vlalphal 
+kind: ScaledObject
+metadata:
+  name: aws-sqs-queue-scaledobject 
+  namespace: prod
+spec:
+  scaleTargetRef:
+    name: sqs-k8s-msg-workers 
+    minReplicaCount: 1
+    maxReplicaCount: 10
+  triggers:
+  - type: aws-sqs-queue
+    authenticationRef:
+      name: keda-aws-irsa 
+      metadata:
+        queueURL: https://sqs.eu-west-1.amazonaws.com/012345678910/my-sqs-queue-name
+        queueLength: 2
+        awsRegion: eu-west-1 
+        identityOwner: operator
+```
+{% endcode %}
 
 
 
+{% embed url="https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/" %}
 
+[https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/)
 
-
-
-
-
-
-
-
-
-
-
-
+{% embed url="https://docs.aws.amazon.com/eks/latest/userguide/horizontal-pod-autoscaler.html" %}
 
 
 
