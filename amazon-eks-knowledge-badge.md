@@ -346,6 +346,8 @@ kubectl create service clusterip nginx --tcp=80:80
 
 # Run a pod interactively using alpine image in EKS cluster                         
 kubectl run client1 --rm -it --image=alpine/curl -- sh
+
+kubectl port-forward svc/myapp 8080 -n 3-example
 ```
 
 ***
@@ -1367,6 +1369,180 @@ T**here are dozens of different Ingress controllers Options(**&#x4B;ubernetes do
 Without `ingressClassName`, every installed controller would try to claim and process every `Ingress` object in the cluster, causing conflicts.
 
 
+
+#### Advanced: Network Policy
+
+Implement Traffic Control and Security measures using Kubernetes Network Policies.
+
+NetworkPolicy allows you to specify how a **Pod** is allowed to communicate with:\
+• **Other Pods**\
+**• Namespaces**\
+**• IP Blocks**\
+\
+Note: Network Policy is **disabled by default.** Please view the documentation for instructions\
+to enable on EKS clusters v1.25 or later.
+
+Defining of network policy is part of core K8s , its implementation is left with CNI. \
+In AWS VPC\_CNI is required.
+
+
+
+**Kubernetes (without a policy)** is **Default Allow**.
+
+**A NetworkPolicy object (once applied to Pod)** is **Default Deny** (an allowlist).\
+All traffic is allowed untill a policy selector matches a POD.\
+Once enabled on a Pod, all traffic which does not have specific rules defined for gets denied.
+
+Kubernetes NetworkPolicies do not have a `DENY` action—they only have `ALLOW` rules.
+
+How it Works in Practice:\
+Imagine you have a Pod with the label `app: database`.
+
+1. **No NetworkPolicy exists:** Everyone can connect to `app: database`.
+2. **You apply a "Default Deny" policy:** You create a policy selecting `app: database` with an empty `ingress: []` rule. The Pod is now isolated, and **100% of incoming traffic is blocked**.
+3. **You add an "Allow" rule:** You add a policy allowing traffic from `app: backend`. Because policies are additive, `app: backend` can now connect, while **everything else remains denied**.
+
+
+
+Network Policy is defined seperately for:\
+**Ingress:** Traffic inward to Pod\
+**Egress:** traffic outward from Pod
+
+Direction Matters (Ingress vs. Egress)\
+It applies separately to incoming and outgoing traffic depending on what is listed in the policy's `policyTypes`:
+
+* If a policy only specifies `Ingress`, incoming traffic becomes **default deny**, while outgoing (`Egress`) traffic remains **default allow**.
+* Traffic is only locked down in the specific direction(s) that a policy targets.
+
+\
+Here, in this case NetworkPolicy is attached to POD A, means it will govern traffic flow for this POD. By default, when a NetworPolicy is aatched to any POD, it is deny by default in nature. So, we explicitly needs to ALLOW the traffic(incomg/outgoing both). \
+So, here POD A is allowed to only have incoming traffic from POD B only.\
+Kind of Stateless in nature.
+
+{% code title="" %}
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: 
+  namespace:
+  
+spec:
+  podSelector:
+    matchLabel: 
+      app: A
+  ingress:              #other option is egress.
+  - from:
+    - podSelector:
+        matchlabel:
+          app: B
+          
+          
+          
+###################################
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  ingress: []
+  podSelector:
+    matchLabels:
+      run: nginx
+      
+      
+######################################
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress
+spec:
+  ingress:
+  - {}
+  podSelector:
+    matchLabels:
+      run: nginx
+```
+{% endcode %}
+
+{% embed url="https://docs.aws.amazon.com/eks/latest/userguide/cni-network-policy.html" %}
+
+{% embed url="https://editor.networkpolicy.io/" %}
+
+
+
+#### Advanded: IPv6
+
+Why Use:\
+• No issue of IPs exhaustion like in IPv4(when too many PODS). IPv6 address space is too big.\
+• Security Compliance Requirements<br>
+
+Why Not Use:\
+• Complicated\
+• Still some devices do not support IPV6
+
+PODS and Services will only have IPv6 (IPv6 is **singleStack** i.e only/all public)\
+Node will have IPv4 and IPv6 both.(IPv4 is **duslStack** i.e Private and Public both)
+
+This needs to be decided when creating the EKS cluster to enable or not. Once created, it cannot be altered.\
+\
+**Traffic Flow**
+
+**•** All POD to POD communication happpens via using IPv6\
+**• PODS** in private subnets use **egress-only-internet-gateway** to communicate with internet.
+
+<div data-with-frame="true"><figure><img src=".gitbook/assets/image (48).png" alt="" width="324"><figcaption></figcaption></figure></div>
+
+In IPv6, there is no requirement to NAT(private->public). IPv6 addresses are globally unique and natively routable, so pods do not use NAT or public/private IPv4 translation.\
+Unlike in IPv4, where we require to map private IPv4 address to public IPv4 address space using DNAT, in order to be able to communicate on to the internet, each IPv6 address is capable of communicating directly to internet with its own IP address. There is no such concept of private and public space in IPv6.
+
+But it also creates a security concern, where in workload which you donot want to be accessible from internet(like in case of private subnet space), but having IPv6 addres, allows the same IP to be routable to the **internet IPv6 endpoints.** The same IP can be used to access the worload from the internet, which we donot want .&#x20;
+
+Although IPv6 have no private address space and everything is internet routable, AWS allows uo to create a private subnet space using                 egrees-only-internet-gateway concept.
+
+\
+In that case, AWS have **egress-only-internet-gateway**, which allows these IP address space to go to internet, but ingress i.e someone trying to initiate the connection directly to that POD using the IPv6 will be denied.\
+**Outbound IPv6 from Private Subnets:** Adding `::/0` pointing to an <a href="https://www.google.com/goto?url=CAESigEBxCJF16S0X1ofgr97cyX6srqwuvzwNgDJ8FwZ_Ar-gK_LJqAXarJqsXF-eTclFSWCvjf9Q8vm1zYJt2MLvSxAqybTcdn8cfZWdi2YkVwP1ja7H2rhUi2tbDST5R8GfA3o4g9Q8DfVz21ikfRHRLeUujyaW95RsCgbR5TP3vUFDLJ32Jh6x5Z14Zo" target="_blank">egress-only internet gateway</a> in the private subnet route table lets pods initiate outbound IPv6 connections to the internet while blocking unsolicited inbound IPv6 connections.\
+EIGW is stateful (return traffic for pod-initiated sessions is allowed). You cannot attach a security group directly to an EIGW. Use SG and NACL at Node/Pod lvl.
+
+**IPv4 External Endpoints:** An **EIGW only handles IPv6**. If pods in IPv6 clusters need to reach IPv4-only endpoints outside the VPC, EKS uses an egress-only IPv4 mechanism (such as NAT64/DNS64 or EKS egress-only IPv4 support). PODs will use worked Node IPv4 to communicate with IPv4 external endpoints.
+
+\
+&#x20;                                                                   **IPv4 Internet Endpoint**
+
+<figure><img src=".gitbook/assets/image (49).png" alt="" width="321"><figcaption></figcaption></figure>
+
+{% embed url="https://aws.amazon.com/blogs/containers/amazon-eks-launches-ipv6-support/" %}
+
+Resources:\
+AWS **EKS Networking Best Practise**: [https://docs.aws.amazon.com/eks/latest/best-practices/networking.html](https://docs.aws.amazon.com/eks/latest/best-practices/networking.html)
+
+AWS Bogs: \
+[De-mystifying cluster networking for Amazon EKS worker nodes](https://aws.amazon.com/blogs/containers/de-mystifying-cluster-networking-for-amazon-eks-worker-nodes/)
+
+[Exposing Kubernetes Applications, Part 1: Service and Ingress Resources](https://aws.amazon.com/blogs/containers/exposing-kubernetes-applications-part-1-service-and-ingress-resources/)
+
+[Exposing Kubernetes Applications, Part 2: AWS Load Balancer Controller](https://aws.amazon.com/blogs/containers/exposing-kubernetes-applications-part-2-aws-load-balancer-controller/)
+
+<br>
+
+### AutoScaling & Cost Optmimisation
+
+HPA, VPA(ClusterAutoScaler), KEDA and Karpenter.
+
+AutoScaling in Kubernetes: Resilience & Cost-Efficiency.
+
+HPA: Horizontal POD Scaling\
+HPA with Metrics Server for basic CPU and memory scaling.\
+Prometheus integration for advanced metric-based scaling.\
+Kubernetes Event Driven Autoscaling(KEDA) for event-driven scaling with various AWS services
+
+
+
+
+
+\
+<br>
 
 
 
