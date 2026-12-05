@@ -1276,15 +1276,13 @@ spec:
 ```
 {% endcode %}
 
-<mark style="color:red;">**IMPORTANT**</mark>: NLB Scheme (internal/internet-facing): AWS LCB provisions an internal NLB by default.\
-LB Target Type: \
-NLB ---> AWS EC2 Target Group ---> Targets (Instance/IP)
+<mark style="color:red;">**IMPORTANT**</mark>: NLB Scheme (internal/internet-facing): AWS LCB provisions an internal NLB by default.<br>
 
-\
-Instance Target. : Traffic from NLB to any cluster Node. The node forwards it to the POD. (HOP and latency)\
-IP Target.            : Traffic from NLB to POD IP **directly. (RECOMMENDED)**
+**LB Target Type:**   \
+**IP Target**            : Traffic from NLB to POD IP **directly. (RECOMMENDED)**\
+**Instance Target** : Traffic from NLB to any cluster Node. The node forwards it to the POD. (more HOP, therefore more latency)
 
-
+&#x20;                   NLB ---> AWS EC2 Target Group ---> Targets (Instance/IP)<br>
 
 **Annotation Reference:**
 
@@ -1298,7 +1296,9 @@ An Ingress resource using the AWS Load Balancer Controller will provision an App
 
 <figure><img src=".gitbook/assets/image (46).png" alt=""><figcaption></figcaption></figure>
 
-Ingress defines routing rules to route the traffic to backend-specific **services. The Ingress resources depend on backend-specific Service resources, as backend services are responsible for grouping the pods with matching labels using label selectors.**
+Ingress defines routing rules to route the traffic to backend-specific **services of type:ClusterIP.**&#x20;
+
+<mark style="color:red;">**IMPORTANT**</mark>**:** The Ingress resources d**epend on backend-specific Service** resources, as backend services are responsible for grouping the pods with matching labels using label selectors.
 
 <figure><img src=".gitbook/assets/image (47).png" alt=""><figcaption></figcaption></figure>
 
@@ -1329,10 +1329,10 @@ metadata:
     alb.ingress.kubernetes.io/scheme: internet-facing
     alb.ingress.kubernetes.io/target-type: ip
 spec:
-  # IMP; an Ingress resource does not have a type field.
-  #it uses spec.ingressClassName to specify which Ingress controller should process its routing rules.
-  rules:
   ingressClassName: alb    
+  # IMP: an Ingress resource does not have a type field.
+  # It uses spec.ingressClassName to specify which Ingress controller should process its routing rules.
+  rules:
   - http:
       paths:
       - path: /
@@ -1519,7 +1519,7 @@ AWS Blogs: \
 ### AutoScaling & Cost Optimisation
 
 **AutoScaling:** \
-**Resilience:** Right capacity size for workload \
+**Resilience:** Right capacity size for the workload \
 **Cost-efficiency:** Elastically adjusting the right capacity size for the workload, so we don't pay unnecessarily for extra capacity.
 
 **Types**:\
@@ -1527,7 +1527,7 @@ AWS Blogs: \
 **Horizontal Scaling**:  Adding the same capacity size in greater numbers.
 
 **Two Dimensions of AutoScaling in K8s:**\
-• **Kubernetes Workload Pod Layer (HPA/VPA/KEDA)**: Pods auto-scale based on the load requirements. Adjusts **either** the **size of your Pods** or **how many copies of a Pod** are running.\
+• **Kubernetes Workload Pod Layer (HPA/VPA/KEDA)**: Pods auto-scale based on the load requirements. Adjusts **either** pod **size** or **the number of pod replicas**.\
 \
 • **Data Plane Node Layer (ClusterAutoScaler/Karpenter)**: Host worker nodes auto-scale in order to host the growing pod demand. Watches for Pods stuck in `Pending` (because existing nodes are full) and adds or removes underlying EC2 virtual machines.
 
@@ -1535,9 +1535,10 @@ AWS Blogs: \
 
 **The Chain Reaction:**
 
-1. Traffic spikes (or queue depth rises), so **HPA/KEDA** creates 10 new Pods (or **VPA** makes existing Pods bigger).
-2. Existing EC2 nodes run out of CPU/RAM, leaving new Pods stuck in `Pending`.
-3. **Karpenter** (or **Cluster Autoscaler**) sees the `Pending` Pods and provisions new EC2 instances to run them.
+1. Traffic spikes (or queue depth rises), so **HPA/KEDA** requests 10 new Pods (or **VPA** makes existing Pods bigger).
+2. kube-scheduler tries to find the space on existing EC2 node capacity and schedule pods.
+3. Eventually, existing EC2 nodes **run out of CPU/RAM,** leaving new **Pods stuck in `Pending`**.
+4. **Karpenter** (or **Cluster Autoscaler**) sees the `Pending` Pods and provisions new EC2 instances to run them.
 
 VPA vs. HPA vs. KEDA vs. Cluster Autoscaler vs. Karpenter
 
@@ -1549,7 +1550,9 @@ VPA vs. HPA vs. KEDA vs. Cluster Autoscaler vs. Karpenter
 | **Cluster Autoscaler** | Node  | **Infrastructure** (EC2 Auto Scaling Groups)  | Unschedulable (`Pending`) Pods / underutilized nodes           | Traditional AWS EKS setups using pre-configured EC2 Auto Scaling Groups                                   |
 | **Karpenter**          | Node  | **Infrastructure** (direct EC2 Fleet API)     | Unschedulable (`Pending`) Pods (provisioned in seconds)        | Modern AWS EKS clusters needing fast provisioning, Spot optimization, and automatic instance right-sizing |
 
-HPA: A controller that runs in the control plane, responsible for horizontally scaling the workload pods in worker nodes.\
+#### Pod AutoScaler
+
+HPA: A controller that runs in the control plane, responsible for horizontally scaling the workload pods on worker nodes.\
 Continuously checks the MetricsStore for various metrics, and when a set threshold is breached, it triggers Pod scaling by adjusting the deployment replica count to meet the metric target.
 
 {% code title="HPA with Metricse" %}
@@ -1580,14 +1583,14 @@ spec:
 
 
 Metric Store:\
-• HPA with Metrics Server: for only basic CPU- and memory-based scaling. Runs as a separate Pod on the cluster worker node in the kube-system namespace, very lightweight in terms of resource usage.\
+• **HPA with Metrics Server:** for only basic CPU- and memory-based scaling. Runs as a separate Pod on the cluster worker node in the kube-system namespace, very lightweight in terms of resource usage.\
 Metric Server queries the worker node's kubelet in order to fetch the CPU/mem metric data for each Pod running on their nodes.\
 It then presents that data as an **aggregate average** for an **entire deployment** via its Metrics API, which HPA queries regularly.
 
 <figure><img src=".gitbook/assets/image (51).png" alt=""><figcaption></figcaption></figure>
 
 \
-• Prometheus: for advanced metric-based scaling.
+• **Prometheus:** for advanced metric-based scaling.
 
 <figure><img src=".gitbook/assets/image (52).png" alt=""><figcaption></figcaption></figure>
 
@@ -1633,13 +1636,468 @@ spec:
 
 
 
+#### Cluster Autoscaler
+
+Cluster Autoscaler is the de facto approach in Kubernetes for scaling.
+
+**Controller** that runs in our cluster for **managing the worker node capacity.** This controller needs to be provisioned externally first, in order for Cluster Autoscaler to be able to manage node scaling.&#x20;
+
+An **EKS Managed Node Group** is a Kubernetes-aware wrapper that automatically creates and manages an **EC2 Auto Scaling Group (ASG)** under the hood. Cluster Autoscaler **only talks to the EC2 Auto Scaling Group API**.
+
+In AWS, it uses **AWS EC2 Auto Scaling Groups** (using Tags) capabilities to manage the EKS Node Group. &#x20;
 
 
 
+1. Pods marked as unschedulable (due to resource constraints)
+2. **Trigger**: When using the cluster autoscaler, it keeps track of these **unschedulable** pods and reacts when it discovers the unscheduled pod. It then starts looking for **an eligible Node Group (Auto Scaling Group) that can fit the unschedulable pods**.
+3. **Discovery**: CA has a list of Node Groups, i.e., EC2 Auto Scaling Groups, that it can work with. It uses specific tags to discover groups. _Any Group which has these tags attached to them means that **it is managed by and available for the Cluster Autoscaler for that specific EKS cluster**."_
+   1. _**k8s.io/cluster-autoscaler/enabled: "true".**_ Tells the Cluster Autoscaler that it is allowed to scale this Auto Scaling Group (ASG).
+   2. _**k8s.io/cluster-autoscaler/\<cluster-name>:  "owned".**_  Ensures the autoscaler only touches ASGs belonging to its own cluster.
+4. Check the type and size of the first instance type in the launch template.
+5. Runs a **simulation** to decide which Auto Scaling Group to use **based on your configured expander strategy (e.g., `random`, `most-pods`, `least-waste`, `price`, or `priority`)**.
+6. Once decided, it will launch a node in a group.
+7. Then, once the node is available, kube-scheduler will start scheduling the unscheduled pods to the nodes.&#x20;
+
+<figure><img src=".gitbook/assets/image (54).png" alt="" width="563"><figcaption></figcaption></figure>
+
+<mark style="color:red;">**IMPORTANT**</mark>:&#x20;
+
+* During its scale-up simulation, CA builds a virtual "t**emplate node**" using **only the first instance type** listed in the ASG's Launch Template/Mixed Instances Policy.\
+  Cluster Autoscaler creates a virtual "template node" in memory using the instance type/size from the ASG's Launch Template. It simulates placing the pending pods onto those template nodes to verify they will actually fit (accounting for taints, labels, and node selectors).
+
+If in case, there are many instance types listed in a single Node group, CA only looks at the first to build iuts virtual tempkate node . Instance types within a single node group should have the same vCPU and memory specifications, as Cluster Autoscaler will only look at the first in the list to determine the specification of all instance types.
+
+\
+<mark style="color:red;">**BEST PRACTICE:**</mark>  \
+Either use a **single instance type** per node group, or only group instance types with **identical vCPU and memory** (e.g., `m5.large`, `m5a.large`, `m5d.large` — all 2 vCPU / 8 GiB) so Spot/On-Demand fallback works safely without breaking CA's simulation
+
+***
 
 
 
+Scaling-in is even more fascinating: (Default Behaviour)
+
+1. **Trigger:** HPA (or manual scaling) reduces pod replicas, due to he reduced load and therefore freeing up node resources&#x20;
+2. **Utilization Check (`--scale-down-utilization-threshold`):** Every 10 seconds, CA checks if the sum of **requested** CPU and memory (not actual real-time usage!) is below **50%** (default `0.5`) of the node's allocatable capacity.
+3. **Observation Window (`--scale-down-unneeded-time`):** If underutilized _and_ all pods on that node can fit onto other existing nodes, CA marks the node as "unneeded" and starts a **10-minute timer** (default `10m`).
+4. **Cordon & Drain:** If the node remains unneeded for the full 10 minutes:
+   * CA **cordons** the node (`NoSchedule` taint) so `kube-scheduler` doesn't place new pods on it.
+   * CA **drains** (evicts) the pods; `kube-scheduler` reschedules them onto other nodes with spare capacity.
+5. **Termination:** Once pods are safely evicted, CA calls the AWS ASG API to terminate the EC2 instance and decrement `DesiredCapacity`.
+   * _Note on concurrency:_ By default, CA deletes **1 empty node at a time** (and up to 10 empty nodes concurrently if they already have zero non-system pods, controlled by `--max-empty-bulk-delete`).
+
+**Caveat:**
+
+Cluster Autoscaler **will refuse to scale down** a node (even if utilization is < 50%) if it has pods with:
+
+* Restrictive **PodDisruptionBudgets (PDBs)** that prevent eviction.
+* **Local storage** (`emptyDir` or `hostPath` volumes), unless annotated with `cluster-autoscaler.kubernetes.io/safe-to-evict: "true"`.
 
 
 
+#### Over-Provisioning
 
+Over-provisioning ensures there's always spare capacity available in your cluster for sudden workload increases.
+
+Cluster Autoscaler is good enough to scale our Data Plane, so that it is the right size for our Pod Demand with very little wastage of resources.
+
+But there could be scenarios where **demand spikes are sharp and require immediate scaling,** but the time taken to launch a new node and have a pod ready to receive the traffic could be high/long.\
+\
+This is where **Over-provisioning** comes in. \
+This uses the concept of **pause pods,** which occupy the resource initially and then give the resource to higher-priority scheduled pods immediately.&#x20;
+
+Over-provisioning works by **running dummy, low-priority "pause pods"** that reserve extra buffer capacity on your nodes, and **immediately evicting** (preempting) those dummy pods the moment real application pods need the spac&#x65;**.**&#x42;ecause the **compute capacity is already running as warm EC2 instances,** your real pods start in **seconds** instead of waiting 2–5 minutes for a new EC2 node to boot up.
+
+<figure><img src=".gitbook/assets/image (55).png" alt=""><figcaption></figcaption></figure>
+
+Step-by-Step: How Over-Provisioning Works
+
+1. **Create a Low-Priority `PriorityClass`:**
+   * You create a Kubernetes `PriorityClass` with a negative value (e.g., `value: -1` or `-10`), which is lower than the default priority (`0`) assigned to normal application pods.
+2. **Deploy "Pause Pods" (The Buffer):**
+   * You create a Deployment running lightweight container images (like `registry.k8s.io/pause`) using that low `PriorityClass`.
+   * These pods do zero actual work (using near-zero real CPU/RAM), **but** you configure them with large resource `requests` (e.g., `2 vCPU, 4 GiB RAM`).
+   * **Result:** Cluster Autoscaler sees those resource requests as "used capacity" and scales out extra nodes so these pause pods can be scheduled. You now have warm, ready-to-use buffer capacity sitting in your cluster.
+3. **Traffic Spikes & Real Pods Arrive:**
+   * HPA scales up your real application pods (which have the default priority of `0`).
+   * If existing nodes have no free space left, `kube-scheduler` sees that the **pause pods** have a lower priority (`-1 < 0`).
+4. **Preemption (Instant Handover):**
+   * `kube-scheduler` immediately **evicts (preempts)** the pause pods to free up the space.
+   * Your real application pods instantly schedule onto that freed-up node capacity and start serving traffic right away.
+5. **Cluster Autoscaler Replenishes the Buffer:**
+   * Now the evicted pause pods are in a `Pending` (`Unschedulable`) state.
+   * Cluster Autoscaler detects the unschedulable pause pods and spins up a new EC2 node in the background so your safety buffer is restored for the _next_ traffic spike.
+
+{% code title="
+#Low-Priority PriorityClass" %}
+```yaml
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: overprovisioning
+value: -1
+globalDefault: false
+description: "Low priority class used by pause pods to reserve buffer capacity for over-provisioning."
+
+
+#Pause Pod Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: overprovisioning-pause-pods
+  namespace: default
+spec:
+  # Number of buffer slots/nodes you want kept warm
+  replicas: 2
+  selector:
+    matchLabels:
+      run: overprovisioning
+  template:
+    metadata:
+      labels:
+        run: overprovisioning
+    spec:
+      # Links to the PriorityClass created above
+      priorityClassName: overprovisioning
+      # Ensures immediate termination (0s) upon eviction without graceful wait
+      terminationGracePeriodSeconds: 0
+      containers:
+        - name: reserve-resources
+          image: registry.k8s.io/pause:3.9
+          resources:
+            requests:
+              # Set this slightly smaller than a single node's allocatable capacity
+              # (leaving room for kube-system DaemonSets like aws-node & kube-proxy)
+              cpu: "1500m"
+              memory: "3Gi"
+            limits:
+              cpu: "1500m"
+              memory: "3Gi"
+
+
+```
+{% endcode %}
+
+Important Sizing Tip
+
+* **Leave room for DaemonSets:** If your EC2 instance is `m5.large` (`2 vCPU / 8 GiB`), AWS and Kubernetes reserve **\~10–15%** for the OS, kubelet, `aws-node` (VPC CNI), and `kube-proxy`.
+* Always set the pause pod's `requests` slightly below the node's **Allocatable** capacity (e.g., `1500m` CPU instead of `2000m`).
+
+
+
+Some commmon Pitfalls:
+
+1. ASG MaxSize Reached
+2. Missing or Wrong ASG Tags
+3. Pod Larger Than Node Template: The pod requests more CPU/RAM (after DaemonSet overhead) than the **first instance type** in the ASG's Launch Template.
+4. Taint / Label / AZ Mismatch: The pod has a `nodeSelector`, `affinity`, or PersistentVolume (`ebs` in `us-east-1a`), and no ASG matches both the taint/label _and_ that specific Availability Zone. Ensure your ASG spans the same AZ as your EBS volume,
+5. AWS IAM or Quota Limits: `AccessDenied:`CA's IAM role (IRSA / Pod Identity) lacks `autoscaling:SetDesiredCapacity`, or your AWS account hit its EC2 vCPU limit.
+
+Even when a node's utilization drops below 50% for over 10 minutes, CA **refuses to drain and terminate** the node if any of the following exist:
+
+1. Restrictive PodDisruptionBudget or Non-DaemonSet `kube-system` Pods (PDB)???
+2. ASG `MinSize` Reached
+3. Nowhere Else for Pods to Go:  Other nodes don't have enough spare CPU/RAM or matching labels/taints to accept the evicted pods.
+4. Pods with Local Storage:  Pods using **emptyDir** or **hostPath** volumes would lose local data if evicted.
+
+{% code title="" %}
+```bash
+#CA continuously writes its exact health, node group state, and scale-up/down decisions 
+#into a ConfigMap:
+kubectl -n kube-system get configmap cluster-autoscaler-status -o yaml
+
+#Check Events on the Stuck Pending Pod
+kubectl describe pod <pending-pod-name> -n <namespace>
+
+#Check Cluster Autoscaler Controller Logs
+kubectl -n kube-system logs -l app=cluster-autoscaler --tail=100
+
+```
+{% endcode %}
+
+
+
+#### Karpenter
+
+Karpenter eliminates the need for EC2 Auto Scaling Groups (ASGs) and usually removes the need for pause-pod over-provisioning altogether by provisioning right-sized EC2 instances directly via the EC2 Fleet API in under a minute.
+
+Karpenter **bypasses** EC2 Auto Scaling Groups (ASGs) by t**alking directly to the AWS EC2 Fleet API** (`ec2:CreateFleet`) to launch standalone EC2 instances on the fly, using **Kubernetes Custom Resource Definitions** (`NodePool` and `EC2NodeClass`) instead of pre-built AWS node groups.
+
+<figure><img src=".gitbook/assets/image (56).png" alt=""><figcaption></figcaption></figure>
+
+Controller which run in cluster, responsible for launching the data-plane/worker-node capacity. Rather than working with auto scaling groups, it **directly chooses and provisions** EC2 instances based on the individual pod requirements.
+
+When kube-scheduler fails to schedule the pods due to resource contraint on existing nodes the Pod request is marked as "**unschedulable".**&#x20;
+
+CA will get triggered and will launch EC2 instance based on the Pods requirement in the list, but it does it through pre-defined ASGs and Templates for Node selection.
+
+Now, it could be very complex, as there could be so many combination and permutations for picking the right EC2 instance type depending on the requirement. Take in, for eg:\
+In addition to memory and CPU,  unschedulable PODS requires:\
+• node to be in some specific AZ( like only AZ-2). like for High Availabilty.\
+• node to not be in some specific AZ(except AZ3).\
+• node to be on-demand or spot **(Reduces cost significantly**: Spot instances can provide up to 90% cost savings compared to On-Demand instances)\
+• EBS volume which is in AZ-3, as EBS is zonal, pod lauching with that EBS needs to be in the same zone only.\
+• node with a GPU\
+• node with ARM architecture of CPU as to be launched pod requires that.\
+• and so many more possibilities  ....<br>
+
+<figure><img src=".gitbook/assets/image (57).png" alt=""><figcaption><p>Auto Scaling Group Sprawl</p></figcaption></figure>
+
+So there could be so many types of Node Selection depending on the Pod requirement , which means we need to manage a pre-configure ASG and Templates for each type of requirement. \
+When we multiply **AZs × CPU Architectures × Spot/On-Demand × GPU/Instance sizes**, managing pre-built ASGs becomes a rigid, manual nightmare.\
+\
+• This is not dynamic, requires a lot of pre-planning and needs to be created upfront.\
+• Also, CA ends up querying  **DescribeAutoScalingGroup API** a lot of times, so as to get/discover about each of these. And if on large scale, the can add a lot of latency and API calls.\
+• **No `DesiredCapacity` counter lag:** ASGs work asynchronously—you increment a number, wait for the ASG control loop to notice, and wait for it to launch an instance.\
+• **True Spot Diversification:** ASGs struggle when Spot capacity dries up for one instance size. Karpenter can seamlessly fall back across dozens of instance types and sizes in a single `CreateFleet` request.
+
+Here comes Karpenter:
+
+**Cluster Autoscaler** forces you to _pre-gues&#x73;_&#x79;our infrastructure shapes via static ASGs; **Karpenter** lets your _pods dictate_ the exact EC2 infrastructure dynamically in real time.
+
+It does not rely on a **pre-fixed set of Auto Scaling Groups** (ASGs); instead, it dynamically chooses and provisions individual EC2 instances based on actual Pod requirements (bounded only by the rules in your `NodePool` and `EC2NodeClass` CRDs).
+
+Scale-Out Workflow
+
+1. **Trigger:** Karpenter gets triggered as soon as `kube-scheduler` marks pods as `Unschedulable`.
+2. **Instance Discovery:** It queries the AWS **`ec2:DescribeInstanceTypes`** (and `DescribeInstanceTypeOfferings` / pricing) APIs to discover all available instance types in the region along with their specs, features, and current Spot/On-Demand pricing.
+3. **Dynamic Filtering & Bin-Packing:** It evaluates the pending pod specifications—looking at resource `requests` (CPU, memory, GPU), Availability Zone constraints (including EBS volume zones), CPU architecture (`amd64`/`arm64`), taints/tolerations, and purchase options (`spot` vs. `on-demand`)—to compute a list of valid, cost-optimized instance types.
+4. **Batching & Provisioning (`CreateFleet`):**
+   * Karpenter batches multiple unschedulable pods together rather than reacting one pod at a time.
+   * It sends the computed list of eligible instance types to the AWS **`ec2:CreateFleet`** API using a **`lowest-price`** allocation strategy.
+   * `CreateFleet` launches the optimal EC2 node(s) in parallel, and Karpenter immediately binds the pending pods to them.
+
+***
+
+&#x20;
+
+<figure><img src=".gitbook/assets/image (58).png" alt=""><figcaption></figcaption></figure>
+
+
+
+#### Karpenter Scale-In: Consolidation
+
+Once HPA (or manual scaling) reduces pod replicas due to lower load, requested resources on the nodes are freed up. Karpenter periodically evaluates the cluster's current node utilization and pricing to find a cheaper configuration using **two consolidation strategies**:
+
+1. **Deletion (Empty or Drain-and-Move):**
+   * _Question:_ Can I remove a node completely by moving its remaining pods onto other existing nodes that already have spare capacity?
+   * _Action:_ Karpenter cordons and drains the underutilized node, lets `kube-scheduler` move the pods to existing nodes, and terminates the freed-up EC2 instance.
+2.  **Replacement (Right-Sizing):**
+
+    * _Question:_ Can I replace an expensive/oversized node (or multiple partially empty nodes) with a **smaller, cheaper instance type** that still fits the current pod requirements?
+    * _Action:_ Karpenter launches the smaller, right-sized node first, safely drains the pods from the larger node onto the new node, and then terminates the expensive node.
+
+
+
+<mark style="color:red;">**IMPORTANT**</mark>**: Zero-Downtime Replacement:** When replacing a big node with a smaller one, Karpenter always provisions the new replacement node **first** before draining the old node, ensuring pods always have somewhere to land. <a href="amazon-eks-knowledge-badge.md#how-karpenter-consolidation-whenemptyorunderutilized-safely-replaces-big-nodes-with-smaller-ones-wit" target="_blank">MORE ON IT BELOW.</a><br>
+
+<figure><img src=".gitbook/assets/image (59).png" alt="" width="563"><figcaption></figcaption></figure>
+
+_(Note: During both actions, Karpenter **respects**_ _`PodDisruptionBudgets` (PDBs), `do-not-disrupt` annotations, and consolidation timers like `consolidateAfter` to prevent downtime.)_
+
+#### &#x20;Kubernetes CRD
+
+\
+A Kubernetes Custom Resource Definition (CRD) lets you **extend Kubernetes** with your own **custom** **object types (`kind:`**), so you can manage external tools or AWS infrastructure using standard `kubectl apply` YAML files.
+
+Out of the box, Kubernetes only knows built-in objects like **`Pod`**, **`Deployment`**, and **`Service`**. When you install **Karpenter** into your cluster, it registers two new CRDs (**`NodePool`** and **`EC2NodeClass`**) so you can define your EC2 node rules directly inside Kubernetes YAML instead of clicking around in the AWS EC2 console.
+
+{% code title="" %}
+```yaml
+#EC2NodeClass: This replaces your AWS Launch Template. It defines how the EC2 instances should be built (OS, IAM role, subnets, security groups, and disk size).
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: default
+spec:
+  # 1. Operating System / AMI Family (AL2023 or Bottlerocket)
+  amiFamily: AL2023
+  amiSelectorTerms:
+    - alias: al2023@latest
+
+  # 2. IAM Role attached to the worker nodes so they can join EKS
+  role: "KarpenterNodeRole-my-eks-cluster"
+
+  # 3. Auto-discover Subnets & Security Groups via AWS Tags
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "my-eks-cluster"
+
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "my-eks-cluster"
+
+  # 4. Root EBS Volume Configuration
+  blockDeviceMappings:
+    - deviceName: /dev/xvda
+      ebs:
+        volumeSize: 50Gi
+        volumeType: gp3
+        encrypted: true
+        
+#Karpenter relies strictly on tag-based discovery (subnetSelectorTerms and securityGroupSelectorTerms) 
+#in the EC2NodeClass to discover AWS networking primitives.
+
+```
+{% endcode %}
+
+{% code title="" %}
+```yaml
+#NodePool: This replaces your EC2 Auto Scaling Group rules. It defines what instances Karpenter is allowed to launch, total cluster limits, and when to consolidate/terminate nodes.
+
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: general-purpose
+spec:
+  template:
+    spec:
+      # Links this NodePool to the EC2NodeClass defined above
+      nodeClassRef:
+        group: karpenter.k8s.aws
+        kind: EC2NodeClass
+        name: default
+
+      # Flexible instance rules (Karpenter picks the cheapest fit!)
+      requirements:
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"] # Prefers Spot, falls back to On-Demand
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["c", "m", "r"] # Compute, General, or Memory optimized
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["5"] # Only newer generations (e.g., m6i, c6i, m7i)
+
+      # Automatically expire & replace nodes after 7 days for fresh security patches
+      expireAfter: 168h
+
+  # Hard safety cap so Karpenter never overspends
+  limits:
+    cpu: "100"
+    memory: 400Gi
+
+  # Automatic Cost Optimization (Consolidation)
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m # Wait 1 minute after a node becomes underutilized before replacing/deleting
+
+```
+{% endcode %}
+
+The 4 Mechanisms Karpenter Uses Instead of ASGs
+
+| Role Normally Handled by an ASG                                                                                            | How Karpenter Replaces It                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Blueprint / Launch Template** (AMI, subnets, security groups, IAM instance profile)                                   | **`EC2NodeClass` (CRD):** A Kubernetes YAML resource where you specify your AMI family (e.g., Bottlerocket, AL2023), subnet selectors, security group selectors, and IAM role.                                                                                                                                 |
+| **2. Scaling Constraints & Instance Types** (Min/Max size, instance types, Spot vs. On-Demand)                             | **`NodePool` (CRD):** A Kubernetes YAML resource where you define flexible rules (e.g., _"Use any `c`, `m`, or `r` instance from generation 5+, Spot or On-Demand, up to 100 total vCPUs"_).                                                                                                                   |
+| **3. Provisioning Instances** (Launching VMs)                                                                              | **Direct `ec2:CreateFleet` API Calls:** When pods go `Pending`, Karpenter calculates the exact CPU/RAM needed, picks the optimal instance type in real time, and calls `ec2:CreateFleet` with `type: instant` to spin up a standalone EC2 instance immediately.                                                |
+| **4.&#x20;**<mark style="color:red;">**Node Lifecycle & Termination**</mark> (Health checks, scale-in, Spot interruptions) | **Kubernetes Finalizers & SQS:** Karpenter attaches a Kubernetes finalizer (`karpenter.sh/termination`) to every node it creates. When a node is empty, consolidated, or receives a Spot interruption warning via AWS SQS/EventBridge, Karpenter cordons, drains, and calls `ec2:TerminateInstances` directly. |
+
+What Happens to Your Existing EKS Node Groups?\
+When you adopt Karpenter on EKS, you still keep **one small static EKS Managed Node Group (or Fargate)** solely to run critical cluster add-ons—including **the Karpenter controller pods themselves**, CoreDNS, and EBS CSI controllers—so Karpenter never tries to terminate the node it is currently running on!
+
+
+
+_Voluntary disruptions vs Involuntary disruptions(like 2 min spot interuption:_
+
+Spot Instance Interruption Handling (EventBridge + SQS)\
+When AWS needs Spot capacity back, it gives a **2-minute warning** before reclaiming the EC2 instance. Unlike Cluster Autoscaler (which requires a separate tool called _AWS Node Termination Handler_), **Karpenter handles Spot interruptions natively** without extra DaemonSets.
+
+1. **AWS EventBridge Rules:** Capture real-time EC2 events for your account—specifically:
+   * `EC2 Spot Instance Interruption Warning` (2-minute notice)
+   * `EC2 Instance Rebalance Recommendation` (early signal that Spot interruption risk is high)
+   * `EC2 Instance State-change Notification` (`stopping` / `terminated`)
+   * `AWS Health Scheduled Change` (planned hardware maintenance)
+2. **Amazon SQS Queue:** EventBridge forwards these JSON events into a dedicated SQS queue that Karpenter continuously polls.
+3. Immediate Karpenter Reaction:
+   * **Cordon & Drain:** Karpenter immediately taints/cordons the doomed Spot node so no new pods land on it, and starts gracefully evicting running pods.
+   * **Proactive Replacement:** Simultaneously, Karpenter sees those pods need a new home and **immediately calls `CreateFleet` to launch a replacement node** (another Spot instance from a different pool, or an On-Demand fallback) _before_ the 2-minute timer expires.
+   * **Clean Deletion:** Once the node terminates, Karpenter deletes the message from SQS and cleans up the Kubernetes `Node` object.
+
+
+
+Karpenter Disruption Controls (Preventing Unwanted Downtime)Because Karpenter actively consolidates, replaces, and expires nodes to save money and keep AMIs fresh, it gives you **four safety guardrails** so critical workloads aren't disrupted at the wrong time:<br>
+
+| Control Mechanism                     | Where It Lives                        | How It Protects Your Workloads                                                                                                                                                                                 |
+| ------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. `do-not-disrupt` Annotation**    | On a **Pod** (`metadata.annotations`) | Setting `karpenter.sh/do-not-disrupt: "true"` forbids Karpenter from voluntarily draining or consolidating the node hosting that pod (ideal for long-running batch jobs, ML training, or stateful singletons). |
+| **2. `PodDisruptionBudgets` (PDBs)**  | Standard Kubernetes **PDB** object    | Karpenter strictly honors `minAvailable` and `maxUnavailable`. If draining a node would violate a PDB, Karpenter pauses consolidation/expiration until it is safe.                                             |
+| **3. Disruption Budgets (`budgets`)** | Inside the **`NodePool`** spec        | Limits the blast radius by capping how many nodes Karpenter can disrupt at once (e.g., `nodes: "10%"` or `nodes: "2"`), and lets you block disruptions during peak business hours using cron schedules.        |
+| **4. `expireAfter` (TTL)**            | Inside the **`NodePool`** spec        | Forces nodes to automatically expire and be replaced after a set duration (e.g., `expireAfter: 168h` = 7 days) so nodes never grow stale and always pick up the latest security-patched AMIs.                  |
+
+<mark style="color:$danger;">**Note**</mark>: Voluntary disruptions like Consolidation and `expireAfter` respect all four controls above. Involuntary disruptions—like a 2-minute AWS Spot Interruption warning—ignore `do-not-disrupt` and `budgets` because AWS is reclaiming the hardware regardless.
+
+{% code title="#NodePool Disruption Budget Example
+" %}
+```yaml
+spec:
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
+    budgets:
+      # Never disrupt more than 10% of nodes in this pool at the same time
+      - nodes: "10%"
+      # Block all voluntary disruptions during peak weekday traffic (9 AM - 5 PM UTC)
+      - nodes: "0"
+        schedule: "0 9 * * mon-fri"
+        duration: 8h
+
+```
+{% endcode %}
+
+
+
+##### How Karpenter Consolidation (WhenEmptyOrUnderutilized) safely replaces big nodes with smaller ones without dropping traffic?
+
+**Karpenter safely replaces big nodes with smaller ones using a "Provision-First, Drain-Second" sequence combined with Kubernetes PodDisruptionBudgets (PDBs) and graceful termination hooks.**&#x42;ecause it spins up the smaller replacement node _before_ touching any running pods, your application keeps serving traffic continuously throughout the switch.
+
+Step-by-Step: How Node Replacement Works Without DowntimeSuppose you have an oversized **`m6i.2xlarge` (8 vCPU)** running only **2 pods** that together need **1.5 vCPU**.
+
+1.  **Simulation & Cost Check (`WhenEmptyOrUnderutilized`):**
+
+    * Karpenter runs a continuous background simulation against live AWS pricing.
+    * It sees that the 2 pods on the `m6i.2xlarge` cannot fit onto existing nodes, _but_ they can fit onto a much cheaper **`m6i.large` (2 vCPU)**.
+    * It **waits for your configured `consolidateAfter` cooldown timer** (e.g., `1m`) to make sure the low traffic isn't just a 5-second blip.\
+      If `terminationGracePeriodSeconds` exceeds the 2-minute (120s) Spot window and pods do not gracefully exit on SIGTERM or via a `preStop` hook, the hypervisor/instance terminates the node while connections are still active.
+
+
+2.  **Pre-Flight Safety Checks:**
+
+    * Before taking action, Karpenter checks if any pod on the big node has `karpenter.sh/do-not-disrupt: "true"` or if evicting the pods would violate a **`PodDisruptionBudget` (PDB)** or a `NodePool` disruption budget. If blocked, it aborts safely.
+
+
+3. **Launch Replacement Node First (Zero Capacity Gap):**
+   * Karpenter **does not** drain the big node yet.
+   * First, it calls `ec2:CreateFleet` to launch the new, smaller **`m6i.large`** node and waits until the new node is `Ready` in Kubernetes (with CNI networking and kube-proxy initialized).
+4.  **Cordon the Big Node (`NoSchedule`):**
+
+    * Once the smaller node is `Ready`, Karpenter marks the big `m6i.2xlarge` node as `SchedulingDisabled` (`NoSchedule` taint) so no _new_ pods get placed on it.
+
+
+5.  **Graceful Pod Eviction & Traffic Shift:**
+
+    * Karpenter triggers the Kubernetes **Eviction API** for the pods on the big node.
+    * `kube-scheduler` immediately schedules replacement pods onto the newly ready **`m6i.large`** node.
+    * Meanwhile, on the old node, Kubernetes removes the pods from Service endpoints (stopping new traffic from hitting them), runs any `preStop` hooks, and waits up to `terminationGracePeriodSeconds` (default 30s) for in-flight HTTP requests to finish before stopping the containers.
+
+
+6.  **Terminate the Oversized Node:**
+
+    * Only after every non-DaemonSet pod has cleanly exited and moved to the smaller node does Karpenter call `ec2:TerminateInstances` on the old `m6i.2xlarge`.
+
+
+
+<mark style="color:red;">**IMPORTANT: What You Need Configured for True Zero-Downtime**</mark>
+
+Karpenter handles the node lifecycle safely, provided your application manifests follow standard Kubernetes high-availability practices:
+
+* **`replicas >= 2` + `PodDisruptionBudget` (PDB):** If you only run 1 replica of a pod, evicting it will cause a brief gap while the replacement pod starts. With 2+ replicas and `minAvailable: 1`, Karpenter evicts one pod at a time so at least one replica is always serving traffic.
+* **`readinessProbe`:** Ensures traffic is only routed to the newly scheduled pod on the smaller node once the app inside is actually ready to accept requests.
+
+Q: You configure Karpenter with `consolidationPolicy: WhenUnderutilized` on a `NodePool`. An engineer points out a worker node running at 12% CPU and 18% memory that has not been replaced or consolidated for hours, despite cheaper/better-packed alternatives existing. Which factor would legitimately prevent Karpenter from consolidating this node?\
+A: One or more pods on the node have a PodDisruptionBudget (PDB) preventing voluntary eviction, or the node hosts pods without a replica/controller (like unmanaged pods) that Karpenter refuses to disrupt.Karpenter respects PDBs and refuses to disrupt nodes if moving or terminating pods would violate PDB rules or destroy un-replicated pods.<br>
