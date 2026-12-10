@@ -235,7 +235,7 @@ Once the testing is done on v2, we will shift the traffic to the new version and
 
 Not Possible without Istio-like tools.
 
-<figure><img src=".gitbook/assets/image.png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (1).png" alt=""><figcaption></figcaption></figure>
 
 
 

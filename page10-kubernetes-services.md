@@ -18,7 +18,7 @@ And what are these services?
 4. How do we **load balance** the incoming requests among various pod replicas? If there are 3 back-end pod replicas, how do we ensure requests are distributed to avoid overloading a single pod?
 5. How to **expose the pods outside the cluster** to make the application available for public use?
 
-<div><figure><img src=".gitbook/assets/image (1).png" alt="" width="370"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810153957-1372x663.png" alt="" width="375"><figcaption></figcaption></figure></div>
+<div><figure><img src=".gitbook/assets/image (1) (1).png" alt="" width="370"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810153957-1372x663.png" alt="" width="375"><figcaption></figcaption></figure></div>
 
 <figure><img src=".gitbook/assets/Screenshot-20251206010151-1462x758.png" alt="" width="375"><figcaption></figcaption></figure>
 

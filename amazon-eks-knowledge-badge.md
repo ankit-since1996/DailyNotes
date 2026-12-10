@@ -6,6 +6,8 @@ description: Container Management System
 
 [Reference URL](https://skillbuilder.aws/learning-plan/FRN6Z7KMRY/amazon-eks--knowledge-badge-readiness-path)
 
+## INDEX
+
 * Container Basics
 * Why AWS EKS for Kubernetes Workloads
 * Introduction to Kubernetes Core Concepts
@@ -16,9 +18,9 @@ description: Container Management System
 * Deploying Microservices to Amazon EKS
 * EKS Security
 * EKS Networking
-* Observabilty
-* Autoscaling and Cost Optimization
-* GitOps
+* Observability
+* [Autoscaling and Cost Optimization](amazon-eks-knowledge-badge.md#autoscaling-and-cost-optimisation)
+* [GitOps](amazon-eks-knowledge-badge.md#gitops-for-eks)
 
 ***
 
@@ -2100,4 +2102,129 @@ Karpenter handles the node lifecycle safely, provided your application manifests
 * **`readinessProbe`:** Ensures traffic is only routed to the newly scheduled pod on the smaller node once the app inside is actually ready to accept requests.
 
 Q: You configure Karpenter with `consolidationPolicy: WhenUnderutilized` on a `NodePool`. An engineer points out a worker node running at 12% CPU and 18% memory that has not been replaced or consolidated for hours, despite cheaper/better-packed alternatives existing. Which factor would legitimately prevent Karpenter from consolidating this node?\
-A: One or more pods on the node have a PodDisruptionBudget (PDB) preventing voluntary eviction, or the node hosts pods without a replica/controller (like unmanaged pods) that Karpenter refuses to disrupt.Karpenter respects PDBs and refuses to disrupt nodes if moving or terminating pods would violate PDB rules or destroy un-replicated pods.<br>
+A: One or more pods on the node have a PodDisruptionBudget (PDB) preventing voluntary eviction, or the node hosts pods without a replica/controller (like unmanaged pods) that Karpenter refuses to disrupt.Karpenter respects PDBs and refuses to disrupt nodes if moving or terminating pods would violate PDB rules or destroy un-replicated pods.
+
+
+
+### GitOps for EKS
+
+**Version control:** A system for tracking changes to your code and infra configurations over time, enabling collaboration and maintaining history. It helps us to rollback(go back) to the previous code in time. Everything as Code<br>
+
+Git: de-facto tool for version control. OpenSource and Distributed in nature.
+
+* **Distributed Architecture:** Unlike centralized version control systems (like SVN), every developer has a full copy of the project history on their local machine. This allows for offline work, faster performance, and enhanced redundancy.
+
+Works as single source of truth.
+
+**Continuous Operating Model:** This paradigm leverages automated workflows to maintain system consistency by treating infrastructure and application configurations as code.&#x20;
+
+By integrating Git-based version control, Git becomes the single source of truth for system desired state, this model **ensures** that the **desired state defined in the repository is continuously reconciled with the actual environment,** thereby reducing manual intervention, eliminating configuration drift, and providing a reliable, auditable trail of all changes.
+
+Git is the foundation of **Continuous Integration (CI)**, where developers push code changes—encompassing both application source code and infrastructure-as-code configurations—to a shared repository. This process acts as the automated gateway for software delivery, ensuring that every integration is verified through testing and validation before deployment. CI system automatically builds, test and checks quality of your code for every new push to Git.
+
+* **Automated Triggers:** Commits or pull requests to specific branches trigger automated pipelines that build, test, and package the application.
+* **Infrastructure Consistency:** By storing infrastructure definitions (such as Terraform, Helm charts, or Kubernetes manifests) in the same version control system, teams ensure that the environment setup evolves in lockstep with the application code.
+* **Rapid Feedback Loops:** CI pipelines provide immediate feedback to developers, catching configuration drifts or syntax errors before they ever reach the production cluster.
+* **Single Source of Truth:** By requiring all changes to originate from a Git commit, the repository serves as the authoritative record of what _should_ be running.
+
+<a href="https://aws.amazon.com/codebuild/" target="_blank">AWS CodeBuild</a> **(Continuous Integration / CI).** Compiles source code, runs automated tests, and packages software artifacts (like Docker images or `.zip` files). It is similar to Jenkins or GitHub Actions runners.
+
+**Continuous Deployment/Delivery (CD):** Once the code passes the automated verification stages in the CI pipeline, the CD process takes over to finalize the delivery. This phase ensures that the latest validated version of the application or infrastructure configuration is automatically deployed to the target environment, such as a Kubernetes cluster.  Ensures that the production environment consistently reflects the desired state defined in the repository.
+
+* **Seamless Rollbacks:** Because every deployment is tied to a specific commit hash in Git, reverting to a known stable state is as simple as triggering a redeployment of a previous version.
+
+<a href="https://aws.amazon.com/codepipeline/" target="_blank">AWS CodePipeline</a> **(Continuous Delivery / CD).** Orchestrates your release workflow step-by-step across stages—such as pulling code from Git, running CodeBuild, waiting for manual approval, and pushing the release to servers via CodeDeploy. ie.  The conveyor belt connecting: \
+&#x20;   **CodePipeline = CodeCommit/Git + CodeBuild + CodeDeploy**
+
+<a href="https://github.com/actions" target="_blank">GitHub Actions</a> is a **CI/CD** automation platform built directly into GitHub that runs **workflows** in **response** to r**epository events** (like a push, pull request, or schedule)—making it the direct GitHub equivalent of **AWS CodePipeline + CodeBuild**.
+
+What GitHub Actions Does:
+
+* **Event-driven automation:** When you push code, open a pull request, or merge a branch, GitHub Actions spins up a temporary runner (VM) and executes YAML-defined steps (`build`, `test`, `terraform apply`, `deploy`).
+* **Push-based CI/CD:** Like AWS CodePipeline, it pushes changes out to AWS or Kubernetes when triggered, and then shuts down once the workflow finishes.
+
+
+
+**Traditional CI/CD vs GitOps:**\
+The biggest difference comes down to **push vs. pull** and **continuous reconciliation.**
+
+Traditional CI/C&#x44;**:** \
+**• Push-based.** A commit triggers a pipeline that runs commands to push changes out to your environment. **Event-driven Push:** A Git commit triggers the pipeline to push updates outward into AWS.\
+• **Drift Detection:** **No continuous reconciliation.** Once the pipeline finishes, it stops watching. If someone manually changes a setting in AWS, the pipeline won't fix it. Once the pipeline finishes, nothing watches the live servers. If someone logs into AWS and manually deletes a server or changes a config, **nothing fixes it** until the next commit.
+
+[**GitOps**](https://www.gitops.tech/)**:**\
+**• Pull-based.** An agent inside your environment watches Git and pulls changes when the repo updates  —even when nobody commits to Git.\
+• **Continuous.** The GitOps tool constantly compares the live system to Git and automatically reverts unauthorized manual changes. In case of manual change, The GitOps agent detects that live state ≠ Git state and **automatically reverts** the manual change.\
+Pick **GitOps** specifically for Kubernetes/(EKS) environments where continuous self-healing and multi-cluster consistency matter.
+
+
+
+_<mark style="color:red;">**Note**</mark>:_ In modern DevOps, **C**_**odeBuild +CodePipeline**/_**GitHub Actions** and **GitOps** are partner&#x73;**, not competitors**: _They often work together—_
+
+1. **GitHub Actions handles CI:** When you push code, GitHub Actions runs tests, builds a Docker image, pushes it to ECR/DockerHub, and updates the image version tag in your Git config repo.
+2. **GitOps (Argo CD / Flux) handles CD:** Sees that Git updated, pulls the new image into your EKS cluster, and guards against manual drift 24/7.
+
+When teams adopt GitOps, they split the "CD" responsibility in half to avoid giving an external pipeline admin access to their live infrastructure:
+
+1. **The CI / Artifact Pipeline (CodePipeline + CodeBuild):**
+   * CodePipeline orchestrates the **CI workflow** (pull code -> run tests in CodeBuild -> push Docker image to ECR).
+   * Instead of deploying to the live cluster, its final step is simply **committing the new image tag** (e.g., changing `app:v1` to `app:v2`) into a separate Git configuration repository.
+2.  **The GitOps CD Sync (Argo CD / Flux):**
+
+    * The GitOps controller running _inside_ the cluster notices that the Git config repo changed to `app:v2` and **pulls** that update into the live environment.
+
+
+
+##### Industry Standard Practise:
+
+1\. **Standard Terraform + CI/CD (No Auto-Revert)**\
+Terraform itself is a one-shot CLI tool, not an always-on agent. If you run `terraform apply` via GitHub Actions, GitLab CI, or AWS CodePipeline whenever a PR merges:
+
+* **What happens if someone edits your Security Group in the** AWS Consol&#x65;**:** Nothing happens immediately. Your manual rule stays active in AWS until the next time someone triggers a Terraform run (or you set up a scheduled cron job to run `terraform plan` and alert you).
+
+2\. **True Infrastructure GitOps (Auto-Reverts Your Infra)**\
+To get 24/7 self-healing where a rogue Security Group rule is automatically wiped out and restored to what Git says, you pair your infrastructure code with a **continuous reconciliation controller**:
+
+* <a href="https://flux-iac.github.io/tofu-controller/getting_started/" target="_blank">Flux Tofu Controller</a>**:** Runs inside a Kubernetes cluster, watches your Terraform/OpenTofu Git repo on a schedule (e.g., every 5 minutes), and automatically runs `terraform apply` whenever it detects drift in AWS.
+* <mark style="color:$danger;">**LATEST**</mark>: Crossplane **or** <a href="https://aws-controllers-k8s.github.io/docs/" target="_blank">AWS Controllers for Kubernetes</a> **(ACK):** Instead of Terraform HCL, you define AWS resources (like Security Groups, RDS, S3) as Kubernetes YAML manifests. The controller continuously polls the AWS API and immediately overwrites any manual console changes.
+* **Managed IaC Platforms (**&#x53;pacelif&#x74;**, Env0, HCP Terraform):** Commercial platforms that wrap around your existing Terraform repo and offer built-in scheduled drift detection and automatic remediation workflows
+
+
+
+#### Top 10 Git Commands
+
+1. **git init**: Initializes a new local Git repository in the current directory.
+2. **git clone**: Creates a local copy of an existing remote repository.
+3. **git status**: Displays the state of the working directory and the staging area.
+4. **git add**: Adds file changes to the staging area to prepare them for a commit.
+5. **git commit**: Records the staged changes as a new snapshot in the project history. A commit in Git creates a snapshot of your changes in the local repository, providing a checkpoint in your version history.
+6. **git push**: Uploads local repository commits to a remote repository.
+7. **git pull**: Fetches changes from a remote repository and merges them into the current branch.
+8. **git branch**: Lists, creates, or deletes branches in the local repository.
+9. **git checkout -b** : Switches between different branches or restores working tree files.
+10. **git checkout main:**
+11. **git merge**: Joins two or more development histories together by combining branches.
+
+
+
+##### GitOps:
+
+GitOps is the practice of using **Git as the single source of truth** for managing infrastructure and application deployments through code along side application code in same Git Repo. By maintaining infrastructure configurations alongside application code within a Git repository, teams can manage provisioning through standardized merge request workflows.
+
+By adopting this approach, infrastructure and deployment configurations are made declarative, versioned, and auditable, allowing teams to automate the reconciliation of the actual system state with the desired state defined in the repository.
+
+What "<mark style="color:red;">**Declarative**</mark>" Means:\
+In infrastructure and software, **declarative** means you describe **what end state you want**, not the step-by-step commands to get there. A tool or controller reads that desired state and figures out what actions to take to reach it.&#x20;
+
+* **Imperative:** You write exact step-by-step instructions or commands to execute in order (like CLI commands or scripts)
+
+GitOps tools (like **Argo CD** or Flux) watch the repo and continuously compare the live system against the declared state, automatically fixing drift or applying updates.
+
+<figure><img src=".gitbook/assets/image.png" alt=""><figcaption><p>GitOps in Principal</p></figcaption></figure>
+
+Four core principles of GitOps:\
+• declarative configuration, \
+• versioned and immutable states, \
+• pull-based approaches, and \
+• continuous reconciliation.
+
