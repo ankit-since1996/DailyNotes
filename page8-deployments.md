@@ -213,7 +213,7 @@ kubectl scale deployment/<deployment-name> --replicas=10
 kubectl scale deployment/<deployment-name> --replicas=0
 ```
 
-<div><figure><img src=".gitbook/assets/image (4).png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/K8.png" alt=""><figcaption></figcaption></figure></div>
+<div><figure><img src=".gitbook/assets/image (4) (1).png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/K8.png" alt=""><figcaption></figcaption></figure></div>
 
 
 
@@ -231,11 +231,11 @@ Once the testing is done on v2, we will shift the traffic to the new version and
 
 **Canary deployment:** Requires Istio-like applications to implement.
 
-<figure><img src=".gitbook/assets/image (5).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (5) (1).png" alt=""><figcaption></figcaption></figure>
 
 Not Possible without Istio-like tools.
 
-<figure><img src=".gitbook/assets/image (1).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (1) (1).png" alt=""><figcaption></figcaption></figure>
 
 
 

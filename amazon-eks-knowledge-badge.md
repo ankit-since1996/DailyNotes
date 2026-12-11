@@ -17,7 +17,7 @@ description: Container Management System
 
 * Deploying Microservices to Amazon EKS
 * EKS Security
-* EKS Networking
+* [EKS Networking](amazon-eks-knowledge-badge.md#eks-networking)
 * Observability
 * [Autoscaling and Cost Optimization](amazon-eks-knowledge-badge.md#autoscaling-and-cost-optimisation)
 * [GitOps](amazon-eks-knowledge-badge.md#gitops-for-eks)
@@ -1136,7 +1136,7 @@ What is a Service in K8s: Network Abstraction as Configuration. **Network abstra
 
 <mark style="color:red;">**IMPORTANT**</mark>: Service CIDR Block is different and unique from Pods CIDR Block.
 
-<div data-with-frame="true"><figure><img src=".gitbook/assets/image (43).png" alt=""><figcaption></figcaption></figure></div>
+<div data-with-frame="true"><figure><img src=".gitbook/assets/image (43).png" alt="" width="449"><figcaption></figcaption></figure></div>
 
 #### **CoreDNS:**
 
@@ -1191,7 +1191,7 @@ b. Through Services:\
 &#x20;   type: LoadBalancer: Creates an AWS NLB. \
 &#x20;   Uses the latest AWS Load Balancer Controller.
 
-<div data-with-frame="true"><figure><img src=".gitbook/assets/image (44).png" alt=""><figcaption></figcaption></figure></div>
+<div data-with-frame="true"><figure><img src=".gitbook/assets/image (44).png" alt="" width="563"><figcaption></figcaption></figure></div>
 
 {% embed url="https://kubernetes.io/docs/tasks/access-application-cluster/create-external-load-balancer/" %}
 
@@ -1255,7 +1255,7 @@ For Ingress resources, it can provision an Application Load Balancer.
 
 **Requires**: Installed AWS Load Balancer Controller.
 
-<div data-with-frame="true"><figure><img src=".gitbook/assets/image (45).png" alt=""><figcaption></figcaption></figure></div>
+<div data-with-frame="true"><figure><img src=".gitbook/assets/image (45).png" alt="" width="563"><figcaption></figcaption></figure></div>
 
 Using Annotations (For advanced configuration)\
 Attach metadata to Kubernetes resources.
@@ -1296,13 +1296,13 @@ Expose **web-based applications(HTTP/HTTPS)** to external clients using **Layer 
 
 An Ingress resource using the AWS Load Balancer Controller will provision an Application Load Balancer.
 
-<figure><img src=".gitbook/assets/image (46).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (46).png" alt="" width="563"><figcaption></figcaption></figure>
 
 Ingress defines routing rules to route the traffic to backend-specific **services of type:ClusterIP.**&#x20;
 
 <mark style="color:red;">**IMPORTANT**</mark>**:** The Ingress resources d**epend on backend-specific Service** resources, as backend services are responsible for grouping the pods with matching labels using label selectors.
 
-<figure><img src=".gitbook/assets/image (47).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (47).png" alt="" width="563"><figcaption></figcaption></figure>
 
 
 
@@ -1544,13 +1544,7 @@ AWS Blogs: \
 
 VPA vs. HPA vs. KEDA vs. Cluster Autoscaler vs. Karpenter
 
-| Tool                   | Layer | Scaling Type                                  | Trigger / Mechanism                                            | Best For                                                                                                  |
-| ---------------------- | ----- | --------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **VPA**                | Pod   | **Vertical** (bigger/smaller Pods)            | Historical CPU & memory usage                                  | Stateful apps, databases, or jobs that can't easily run multiple replicas                                 |
-| **HPA**                | Pod   | **Horizontal** (more/fewer Pods)              | Real-time CPU, memory, or basic custom metrics                 | Stateless web APIs and microservices with steady traffic patterns                                         |
-| **KEDA**               | Pod   | **Horizontal** (event-driven + scale-to-zero) | External event queues (SQS, Kafka, RabbitMQ, Prometheus, cron) | Queue workers, batch processors, and spiky workloads that should drop to 0 Pods when idle                 |
-| **Cluster Autoscaler** | Node  | **Infrastructure** (EC2 Auto Scaling Groups)  | Unschedulable (`Pending`) Pods / underutilized nodes           | Traditional AWS EKS setups using pre-configured EC2 Auto Scaling Groups                                   |
-| **Karpenter**          | Node  | **Infrastructure** (direct EC2 Fleet API)     | Unschedulable (`Pending`) Pods (provisioned in seconds)        | Modern AWS EKS clusters needing fast provisioning, Spot optimization, and automatic instance right-sizing |
+<table><thead><tr><th width="151">Tool</th><th>Layer</th><th>Scaling Type</th><th>Trigger / Mechanism</th><th>Best For</th></tr></thead><tbody><tr><td><strong>VPA</strong></td><td>Pod</td><td><strong>Vertical</strong> (bigger/smaller Pods)</td><td>Historical CPU &#x26; memory usage</td><td>Stateful apps, databases, or jobs that can't easily run multiple replicas</td></tr><tr><td><strong>HPA</strong></td><td>Pod</td><td><strong>Horizontal</strong> (more/fewer Pods)</td><td>Real-time CPU, memory, or basic custom metrics</td><td>Stateless web APIs and microservices with steady traffic patterns</td></tr><tr><td><strong>KEDA</strong></td><td>Pod</td><td><strong>Horizontal</strong> (event-driven + scale-to-zero)</td><td>External event queues (SQS, Kafka, RabbitMQ, Prometheus, cron)</td><td>Queue workers, batch processors, and spiky workloads that should drop to 0 Pods when idle</td></tr><tr><td><strong>Cluster Autoscaler</strong></td><td>Node</td><td><strong>Infrastructure</strong> (EC2 Auto Scaling Groups)</td><td>Unschedulable (<code>Pending</code>) Pods / underutilized nodes</td><td>Traditional AWS EKS setups using pre-configured EC2 Auto Scaling Groups</td></tr><tr><td><strong>Karpenter</strong></td><td>Node</td><td><strong>Infrastructure</strong> (direct EC2 Fleet API)</td><td>Unschedulable (<code>Pending</code>) Pods (provisioned in seconds)</td><td>Modern AWS EKS clusters needing fast provisioning, Spot optimization, and automatic instance right-sizing</td></tr></tbody></table>
 
 #### Pod AutoScaler
 
@@ -1589,12 +1583,12 @@ Metric Store:\
 Metric Server queries the worker node's kubelet in order to fetch the CPU/mem metric data for each Pod running on their nodes.\
 It then presents that data as an **aggregate average** for an **entire deployment** via its Metrics API, which HPA queries regularly.
 
-<figure><img src=".gitbook/assets/image (51).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (51).png" alt="" width="563"><figcaption></figcaption></figure>
 
 \
 • **Prometheus:** for advanced metric-based scaling.
 
-<figure><img src=".gitbook/assets/image (52).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (52).png" alt="" width="563"><figcaption></figcaption></figure>
 
 \
 • **Kubernetes Event-Driven Autoscaling (KEDA):** for event-driven scaling with various AWS services.\
@@ -1843,7 +1837,7 @@ In addition to memory and CPU,  unschedulable PODS requires:\
 • node with ARM architecture of CPU as to be launched pod requires that.\
 • and so many more possibilities  ....<br>
 
-<figure><img src=".gitbook/assets/image (57).png" alt=""><figcaption><p>Auto Scaling Group Sprawl</p></figcaption></figure>
+<figure><img src=".gitbook/assets/image (57).png" alt="" width="563"><figcaption><p>Auto Scaling Group Sprawl</p></figcaption></figure>
 
 So there could be so many types of Node Selection depending on the Pod requirement , which means we need to manage a pre-configure ASG and Templates for each type of requirement. \
 When we multiply **AZs × CPU Architectures × Spot/On-Demand × GPU/Instance sizes**, managing pre-built ASGs becomes a rigid, manual nightmare.\
@@ -1873,7 +1867,7 @@ Scale-Out Workflow
 
 &#x20;
 
-<figure><img src=".gitbook/assets/image (58).png" alt=""><figcaption></figcaption></figure>
+<figure><img src=".gitbook/assets/image (58).png" alt="" width="563"><figcaption></figcaption></figure>
 
 
 
@@ -2148,11 +2142,17 @@ What GitHub Actions Does:
 **Traditional CI/CD vs GitOps:**\
 The biggest difference comes down to **push vs. pull** and **continuous reconciliation.**
 
-Traditional CI/C&#x44;**:** \
+Traditional CI/C&#x44;**: (Trigger based)**\
 **• Push-based.** A commit triggers a pipeline that runs commands to push changes out to your environment. **Event-driven Push:** A Git commit triggers the pipeline to push updates outward into AWS.\
 • **Drift Detection:** **No continuous reconciliation.** Once the pipeline finishes, it stops watching. If someone manually changes a setting in AWS, the pipeline won't fix it. Once the pipeline finishes, nothing watches the live servers. If someone logs into AWS and manually deletes a server or changes a config, **nothing fixes it** until the next commit.
 
-[**GitOps**](https://www.gitops.tech/)**:**\
+<figure><img src=".gitbook/assets/image.png" alt=""><figcaption><p>Trigger based</p></figcaption></figure>
+
+[**GitOps**](https://www.gitops.tech/)**:**
+
+<figure><img src=".gitbook/assets/image (2).png" alt=""><figcaption><p>No Trigger; Continuous Recon</p></figcaption></figure>
+
+\
 **• Pull-based.** An agent inside your environment watches Git and pulls changes when the repo updates  —even when nobody commits to Git.\
 • **Continuous.** The GitOps tool constantly compares the live system to Git and automatically reverts unauthorized manual changes. In case of manual change, The GitOps agent detects that live state ≠ Git state and **automatically reverts** the manual change.\
 Pick **GitOps** specifically for Kubernetes/(EKS) environments where continuous self-healing and multi-cluster consistency matter.
@@ -2204,6 +2204,7 @@ To get 24/7 self-healing where a rogue Security Group rule is automatically wipe
 9. **git checkout -b** : Switches between different branches or restores working tree files.
 10. **git checkout main:**
 11. **git merge**: Joins two or more development histories together by combining branches.
+12. **git revert**
 
 
 
@@ -2220,11 +2221,73 @@ In infrastructure and software, **declarative** means you describe **what end st
 
 GitOps tools (like **Argo CD** or Flux) watch the repo and continuously compare the live system against the declared state, automatically fixing drift or applying updates.
 
-<figure><img src=".gitbook/assets/image.png" alt=""><figcaption><p>GitOps in Principal</p></figcaption></figure>
+<figure><img src=".gitbook/assets/image (5).png" alt=""><figcaption><p>GitOps in Principal</p></figcaption></figure>
 
-Four core principles of GitOps:\
-• declarative configuration, \
-• versioned and immutable states, \
-• pull-based approaches, and \
-• continuous reconciliation.
+Four **CORE** principles of GitOps:
+
+* **Declarative Configuration**: Infrastructure and application configuration file&#x73;**(code)** are defined in a declarative format, **ensuring the desired state is explicitly documented**. State refers to the configuration files (code) you write to define _what_ you want your system to look like.
+* **Versioned and Immutable States**: All configurations are stored in version control, providing an immutable history and a reliable audit trail for every change. Immutability means that any changes to the code result in a new version rather than modifying the previous one. This approach makes rolling back to a previous, known-working state simple and efficient.
+* **Pull-Based Approach:** The system **continuously pulls updates** from the repository, ensuring that the live environment remains synchronized with the desired state defined in Git.
+* **Continuous Reconciliation:** Automated **controllers** monitor the environment to detect configuration drift and automatically apply the necessary remediations to restore the system to its declared state.
+
+GitOps WorkFlow:
+
+<figure><img src=".gitbook/assets/image (3).png" alt=""><figcaption></figcaption></figure>
+
+
+
+<mark style="color:$danger;">**CONTEXT BUIDLING**</mark>: **Helper Applications in Kubernetes:**
+
+In the context of Kubernetes and GitOps workflows, helper applications often refer to specialized tools, operators, and sidecars that extend the native capabilities of the cluster.&#x20;
+
+**Common Types of Helper Applications:**
+
+* **GitOps Operators:** Tools like **Argo CD** and **Flux** act as specialized controllers that reconcile the desired state defined in a Git repository with the actual state running inside the Kubernetes cluster.
+* **Sidecar Containers:** These are secondary containers that run in the same Pod as your main application. Common examples include logging agents (e.g., **Fluentd**), service mesh proxies (e.g., **Istio Envoy**), or configuration reloaders that watch for changes in ConfigMaps and trigger application restarts.
+* **Admission Controllers:** Specialized webhook services that intercept requests to the Kubernetes API server to validate, mutate, or enforce security policies on resources before they are persisted in etcd.
+* **Monitoring and Logging Agents:** Applications such as **Prometheus** (for metrics collection) and **Grafana Loki** (for log aggregation) function as infrastructure helpers, providing the observability necessary to maintain system health.
+* **Autoscalers:** Components like the **Cluster Autoscaler** or **Karpenter** monitor resource usage and automatically adjust the number of nodes or Pods (via HPA/VPA) to optimize performance and cost based on current demand.
+
+These helper applications are essential for maintaining a declarative infrastructure, as they abstract away the operational complexity of managing microservices at scale.
+
+##### GitOps Tools:
+
+1.  GitOps Operators/Controllers:&#x20;
+
+    1. Flux: Specifically for GitOps for Kubernetes, Open-source. It runs as. DaemonSet in K8 cluster and monitors th Git repo for changes and then perform auto-deployments. Decentralised: Typically installed per cluster. Simpler to operate.
+    2. ArgoCD: Runs as a controller container in K8 cluster. This controller continuously monitors the state of cluster with the desired state defined in Git. Offers a GUI Dashboard and REST APIs. More controls config. Centralized & Monolithic controller Architecture: Hub-and-spoke model (one central Argo CD can manage many remote clusters)
+
+
+2.  **Kustomize: Configuration Manager**
+
+    Kustomize is a configuration management tool **built directly into `kubectl`** (therefore no extra binaries to install), that allows you to customize raw, template-free Kubernetes YAML files. It uses a base-and-overlay approach to manage application configurations across different environments (e.g., development, staging, and production) without the need for complex t**emplating engines like Helm.**
+
+    * **No Templating Required:** It operates on pure YAML, meaning you do not need to manage complicated variable injections or placeholder logic like in HELM.
+    * **Base and Overlay Pattern:** You define a "base" configuration that contains the common elements, then create "overlays" that apply environment-specific patches (such as different replicas, image tags, or environment variables) to that base.
+
+Kustomize allows you to reuse or customize a base .yaml manifest file across all your environments (development, production, staging, etc.) and then overlay specifications for each. By decoupling the base configuration(manifest file) from the specific environment adjustments, Kustomize promotes the "Don't Repeat Yourself" (DRY) principle, making it easier to maintain **clean**, **scalable**, and audit-friendly infrastructure code.
+
+**Native Integration:** Because it works with standard Kubernetes manifests, it is highly compatible with GitOps workflows and tools like Argo CD and Flux, which natively support Kustomize as a build mechanism.
+
+Kustomize settings are defined in a kustomization.yaml file.
+
+
+
+**GitOps Extension**: AWS Controllers for Kubernetes (ACK)\
+The AWS Controllers for Kubernetes (ACK) allow you to manage AWS services directly using declarative GitOps configuration code rather than traditional infrastructure-as-code tools like Terraform. By utilizing Custom Resource Definitions (CRDs) , ACK manages the state of external AWS services directly from within the cluster, enabling a unified GitOps workflow for both your Kubernetes applications and their underlying AWS infrastructure. \
+Instead of managing infrastructure separately with tools like Terraform or CloudFormation, you declare AWS resources as YAML manifests and manage them, keepings app and dependency definitions in one declarative Kubernetes workflow,
+
+<figure><img src=".gitbook/assets/image (4).png" alt="" width="563"><figcaption></figcaption></figure>
+
+**Cons:** Service coverage is limited to supported controllers rather than every AWS service, status/error reporting can feel uneven compared to native Kubernetes objects, and default drift resync intervals can be slow (up to 10 hours).&#x20;
+
+[https://aws.amazon.com/blogs/containers/aws-controllers-for-kubernetes-ack/](https://aws.amazon.com/blogs/containers/aws-controllers-for-kubernetes-ack/)
+
+{% embed url="https://aws-controllers-k8s.github.io/docs/" %}
+
+**Crossplane** is a graduated Cloud Native Computing Foundation (CNCF) open-source control plane framework that lets you provision and manage cloud infrastructure and external services using Kubernetes APIs and YAML manifests.
+
+{% embed url="https://docs.crossplane.io/latest/whats-crossplane/" %}
+
+
 

@@ -18,7 +18,7 @@ And what are these services?
 4. How do we **load balance** the incoming requests among various pod replicas? If there are 3 back-end pod replicas, how do we ensure requests are distributed to avoid overloading a single pod?
 5. How to **expose the pods outside the cluster** to make the application available for public use?
 
-<div><figure><img src=".gitbook/assets/image (1) (1).png" alt="" width="370"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810153957-1372x663.png" alt="" width="375"><figcaption></figcaption></figure></div>
+<div><figure><img src=".gitbook/assets/image (1) (1) (1).png" alt="" width="370"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810153957-1372x663.png" alt="" width="375"><figcaption></figcaption></figure></div>
 
 <figure><img src=".gitbook/assets/Screenshot-20251206010151-1462x758.png" alt="" width="375"><figcaption></figcaption></figure>
 
@@ -53,7 +53,7 @@ And what are these services?
         * `dev` → Namespace
         * `svc.cluster.local` → Kubernetes service domain
 
-        <figure><img src=".gitbook/assets/image (3).png" alt=""><figcaption></figcaption></figure>
+        <figure><img src=".gitbook/assets/image (3) (1).png" alt=""><figcaption></figcaption></figure>
 
     **Implication:**
 
@@ -62,7 +62,7 @@ And what are these services?
 
 
 
-<div><figure><img src=".gitbook/assets/image (2).png" alt="" width="563"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810154644-1074x424.png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810155210-1092x538.png" alt=""><figcaption></figcaption></figure></div>
+<div><figure><img src=".gitbook/assets/image (2) (1).png" alt="" width="563"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810154644-1074x424.png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250810155210-1092x538.png" alt=""><figcaption></figcaption></figure></div>
 
 Each of these Pods will have a label during its deployment. Service will use these labels to forward the traffic. So now, in case a new pod is being generated inside the same deployment, it will have a label attached to it, which will help the service to find these new pods and traffic the load to them.
 
