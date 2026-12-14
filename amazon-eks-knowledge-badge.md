@@ -10,13 +10,13 @@ description: Container Management System
 
 * Container Basics
 * Why AWS EKS for Kubernetes Workloads
-* Introduction to Kubernetes Core Concepts
-* Introduction to AWS EKS Cluster
+* [Introduction to Kubernetes Core Concepts](amazon-eks-knowledge-badge.md#introduction-to-kubernetes-core-concepts)
+* [Introduction to AWS EKS Cluster](amazon-eks-knowledge-badge.md#introduction-to-aws-eks-cluster)
 
 
 
-* Deploying Microservices to Amazon EKS
-* EKS Security
+* [Deploying Microservices to Amazon EKS](amazon-eks-knowledge-badge.md#deploying-microservices-to-amazon-eks)
+* [EKS Security](amazon-eks-knowledge-badge.md#eks-security)
 * [EKS Networking](amazon-eks-knowledge-badge.md#eks-networking)
 * Observability
 * [Autoscaling and Cost Optimization](amazon-eks-knowledge-badge.md#autoscaling-and-cost-optimisation)
@@ -1012,11 +1012,13 @@ jobs:
 
 
 
+***
+
 ### EKS Security
 
 #### ServiceAccount
 
-A **ServiceAccount** is an identity for a _pod_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By default, every namespace has one called `default`.
+A **ServiceAccount** is an **identity for a&#x20;**_**pod**_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By **default**, every namespace has one called `default`.
 
 It is used for two things:
 
@@ -1024,8 +1026,8 @@ It is used for two things:
 2. **Towards AWS:** with IRSA or Pod Identity, a service account is linked to an IAM role. Any pod using that service account gets that role's AWS permissions.
 
 ```yml
-#This pod can now access S3 through my-app-s3-role, and a different pod without this service 
-#account can't.
+#This pod can now access S3 through my-app-s3-role, and 
+#a different pod without this service-account cannot.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -1046,6 +1048,149 @@ spec:
       image: my-app:latest
 ```
 
+#### Cluster Access Management
+
+**User Access** \
+Managing user access in Amazon EKS relies on the integration between Kubernetes RBAC (Role-Based Access Control) and AWS IAM. \
+**Authentication** is handled by the AWS IAM Authenticator, which maps AWS IAM users or roles to Kubernetes groups and users.
+
+Kubernetes does not have native objects to represent user accounts. It offloads it on the K8 administrators, to provide a way to user access and **authentication**..\
+Once authentication is being handled, then that **user** needs to be **authorized** to perform any actions in the cluster. In K8, this is handled by native RBAC using roles and rolebindings.
+
+**RBAC:** A standard Kubernetes **authorization** method that:\
+uses **Roles** and ClusterRoles to define permissions (what actions can be performed), and **RoleBindings** to assign those permissions to specific users, groups, or service accounts.
+
+<mark style="color:$danger;">**IMPORTANT**</mark>: \
+1\. Both Role and ClusterRole only supports "**allow-only permissions**". strictly additive ("allow-only"), **everything is denied by default.** Cannot add deny rules.\
+**You can access everything right away** after cluster creation is because, your initial cluster credentials are pre-bound to the built-in `cluster-admin` rol&#x65;**.** When you create a cluster, the provisioning tool automatically generates an initial admin identity.
+
+* Every Kubernetes cluster comes with default `ClusterRoles` and `ClusterRoleBindings` already created at startup. The `cluster-admin` role grants `*` (all actions) on `*` (all resources) across the entire cluster.
+* In case of EKS cluster, AWS automatically maps the IAM user or role that created the cluster into Kubernetes as a cluster administrator (either via EKS Access Entries or the `aws-auth` ConfigMap bound to `cluster-admin`).
+
+You only experience the "**default-deny**" behavior when you create **secondary** identities; A new `ServiceAccount` for a Pod or A new IAM user/role in AWS that didn't create the cluster.
+
+\
+2\. Roles are namespace scoped i.e **When you create a `Role`, it only defines permissions for resources within a single, specific namespace.** Roles are applied to namespaced objects like depl, pods, ingress etc whereas ClusterRole applies to the whole cluster level, eg: node etc.&#x20;
+
+{% code title="#Role applied only to All Deployments in a Namespace
+" expandable="true" %}
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: dev
+  name: deployment-manager
+rules:
+- apiGroups: ["apps"]          # Deployments live in the "apps" API group
+  resources: ["deployments"]   # Only affects Deployments, nothing else
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: dev
+  name: single-deployment-editor
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  resourceNames: ["web-frontend"] # Strictly limited to this Deployment name
+  verbs: ["get", "update", "patch"]
+
+---
+#Full Namespace Access (Role).Better alternative available using the Built-In admin ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: dev
+  name: dev-namespace-admin
+rules:
+- apiGroups: ["*"]    # Covers core (""), apps, batch, networking.k8s.io, etc.
+  resources: ["*"]    # Covers all resource types (Pods, Deployments, Secrets, etc.)
+  verbs: ["*"]        # Covers all actions (get, list, create, update, delete, etc.)
+
+  
+
+```
+{% endcode %}
+
+**Bindings:** The mechanism that connects an K8s native **identity** (User, Group, or ServiceAccount) to a specific set of permissions defined in a Role or ClusterRole. `RoleBindings` and `ClusterRoleBinding`
+
+<figure><img src=".gitbook/assets/image (60).png" alt=""><figcaption></figcaption></figure>
+
+1\. <mark style="color:red;">**Authentication (AuthN)**</mark>: "Who are you?"\
+Standard Kubernetes\
+In vanilla Kubernetes, the API server does not have a built-in user database. You must configure and maintain the identity providers yourself:
+
+* **Human Users:** Typically authenticated via client X.509 certificates signed by the cluster's Certificate Authority (CA), or by configuring the API server with an external **OIDC (OpenID Connect)** provider (like Okta, Keycloak, or Dex).
+* **Workloads (Pods):** Authenticated internally using **ServiceAccount** tokens (projected JWTs) to talk to the Kubernetes API. Giving pods access to external cloud resources requires manually managing secrets or third-party tools.
+
+Amazon EKS\
+EKS **offloads identity verification to AWS** while keeping Kubernetes-native options available:
+
+* **Human & CI/CD Users (IAM Integration):** Users **authenticate** using AWS credentials (`aws eks get-token`). EKS automatically validates the <a href="https://docs.aws.amazon.com/STS/latest/APIReference/Welcome.html" target="_blank">AWS STS</a> caller identity and maps it to a Kubernetes user/group.
+* **Pod-to-AWS Services:** EKS provides two native mechanisms so pods never need static AWS keys:
+  * **EKS Pod Identity (Recommended):** Uses a lightweight agent(DaemonSets) on worker nodes to exchange a pod's ServiceAccount token for temporary AWS IAM credentials.
+  * **IRSA (IAM Roles for Service Accounts):** Uses an OIDC identity provider per cluster to let ServiceAccounts assume IAM roles via AWS STS.
+
+2\. <mark style="color:red;">**Authorization (AuthZ)**</mark><mark style="color:red;">:</mark> "What can you do?"\
+Standard Kubernetes\
+Once authenticated, the API server evaluates permissions primarily through **RBAC**:
+
+* You define `Roles` or `ClusterRoles` (sets of API verbs like `get`, `list`, `create` on resources like `pods` or `deployments`).
+* You attach them to subjects (Users, Groups, ServiceAccounts) using `RoleBindings` or `ClusterRoleBindings`.
+* _Challenge:_ Managing RBAC YAML manifests across dozens of clusters requires GitOps pipelines or custom tooling.
+
+Amazon EKS\
+EKS supports standard Kubernetes RBAC, **plus** an AWS-native authorization layer:
+
+* **EKS Access Entries & Access Policies:** Instead of editing a fragile `aws-auth` ConfigMap or writing boilerplate RBAC YAML for cluster admins, you manage permissions directly via the AWS API, CLI, or Terraform. You attach **AWS-managed Pre set Access policies** (e.g., <mark style="color:$danger;">**`AmazonEKSClusterAdminPolicy`**</mark>, `AmazonEKSViewPolicy`) directly to IAM principals.\
+  Cluster-Wide Control: `AmazonEKSAdminPolicy` & `AmazonEKSAdminViewPolicy`\
+  Namespce Control: `AmazonEKSEditPolicy` & `AmazonEKSViewPolicy`<br>
+* **Hybrid Evaluation:** When a request hits an EKS cluster, EKS checks **both** its native Access Policies and standard Kubernetes RBAC—allowing access if _either_ grants permission (depending on the cluster's authentication mode).
+
+
+
+**IRSA (IAM Roles for Service Accounts):** An AWS-specific feature that utilizes **OIDC** providers to **map** an **IAM role to a Kubernetes ServiceAccount**. This allows pods to receive temporary, scoped AWS credentials through environment variables without needing long-lived node-level permissions.
+
+**Pod Identity:** A newer, simplified AWS method that automates the management of IAM credentials for pods using the **Amazon EKS Pod Identity Agent (a daemonset)**. It removes the need for OIDC configuration, making it easier to manage permissions across multiple clusters and accounts.
+
+
+
+#### Federated IAM Users and Roles in EKS
+
+In an Amazon EKS environment, "Federation" refers to the ability to use your existing corporate identity (e.g., AWS IAM users, roles, or external providers connected to AWS) to authenticate with the Kubernetes API. Federation means an external IdP (SAML, OIDC, AWS IAM Identity Center) vouches for someone, and STS exchanges that for temporary credentials on an IAM role. By leveraging AWS IAM, you avoid the need to manage a separate, manual database of user accounts inside Kubernetes.
+
+<figure><img src=".gitbook/assets/image (61).png" alt="" width="375"><figcaption></figcaption></figure>
+
+##### Kubernetes Cluster Users & Access Models:
+
+* **Cluster Creator (The Bootstrap Admin):**
+  * The IAM principal that creates the cluster, can be bootstrapped as cluster admin via an access entry (`bootstrapClusterCreatorAdminPermissions`). It's on by default in the API and console. **Better practice**: turn it off and grant admin explicitly to a dedicated admin role.
+  * This identity acts as the initial super-user, possessing full administrative control over the Kubernetes API. They are responsible for configuring Access Entries to map additional IAM identities to Kubernetes RBAC groups or policies.&#x20;
+  * **NOTE**: The cluster's authentication mode must be `API` or `API_AND_CONFIG_MAP` for access entries to work.
+* **Federated IAM Users (Access Entries):** EKS only ever sees the role session. So the access entry should map the role the federated users assume, not an individual user.
+  * Instead of creating "internal" Kubernetes users, administrators use **EKS Access Entries**.
+  * You map an IAM ARN (e.g., `arn:aws:iam::[############]:role/developer-name`) directly to the cluster.
+  * By attaching AWS-managed **Access Policies** (e.g., `AmazonEKSEditPolicy`), these users/roles gain granular permissions without requiring local `User` objects within the cluster. Also these IAM users/roles are namespace scoped, meaning we can restrict cluster access permissions.
+  * <mark style="color:red;">**NOTE**</mark>: The principal needs `eks:DescribeCluster` to run `aws eks update-kubeconfig`. That is separate from Kubernetes authorization.
+* **Standard Kubernetes Users (RBAC-Bound):**
+  * If you choose to bypass IAM-based access for specific service accounts or internal testing, you can define traditional Kubernetes `User` objects.
+  * These users rely entirely on **RBAC (Role-Based Access Control)**. Their capabilities are constrained by `Roles` (namespace-scoped) or `ClusterRoles` (cluster-wide), paired with `RoleBindings` or `ClusterRoleBindings`.
+  * **Note:** These users do not exist in IAM; they are authenticated via certificates or OIDC tokens, making them more difficult to manage at scale compared to Federated IAM identities.
+
+
+
+
+
+
+
+**Network Access** Network access controls ensure that traffic flows securely between pods, services, and external resources. This is primarily managed through:
+
+* **Security Groups for Pods:** Allows you to apply specific AWS security groups to individual pods, enabling native AWS firewall rules at the pod level rather than the node level.
+* **Kubernetes Network Policies:** Acts as a virtual firewall for pods, allowing you to define granular ingress and egress rules based on labels, namespaces, or IP blocks.
+* **Network Access Control Lists (NACLs) & VPC Security Groups:** Protects the cluster infrastructure at the subnet and node levels, managing traffic entering or leaving the VPC environment.
 
 
 
@@ -1059,6 +1204,7 @@ spec:
 
 
 
+***
 
 ### EKS Networking
 
@@ -1517,6 +1663,8 @@ AWS Blogs: \
 [Exposing Kubernetes Applications, Part 2: AWS Load Balancer Controller](https://aws.amazon.com/blogs/containers/exposing-kubernetes-applications-part-2-aws-load-balancer-controller/)
 
 <br>
+
+***
 
 ### AutoScaling & Cost Optimisation
 
@@ -2099,6 +2247,8 @@ Q: You configure Karpenter with `consolidationPolicy: WhenUnderutilized` on a `N
 A: One or more pods on the node have a PodDisruptionBudget (PDB) preventing voluntary eviction, or the node hosts pods without a replica/controller (like unmanaged pods) that Karpenter refuses to disrupt.Karpenter respects PDBs and refuses to disrupt nodes if moving or terminating pods would violate PDB rules or destroy un-replicated pods.
 
 
+
+***
 
 ### GitOps for EKS
 
