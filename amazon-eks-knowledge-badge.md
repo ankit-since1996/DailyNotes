@@ -1186,13 +1186,119 @@ In an Amazon EKS environment, "Federation" refers to the ability to use your exi
 
 
 
-**Network Access** Network access controls ensure that traffic flows securely between pods, services, and external resources. This is primarily managed through:
+#### **Network Access**&#x20;
+
+**WHY**<mark style="color:red;">**:  By default, all traffic between pods is un-restricted and un-encrypted.**</mark>
+
+Network access controls ensure that traffic flows securely between pods, services, and external resources. This is primarily managed through:
 
 * **Security Groups for Pods:** Allows you to apply specific AWS security groups to individual pods, enabling native AWS firewall rules at the pod level rather than the node level.
 * **Kubernetes Network Policies:** Acts as a virtual firewall for pods, allowing you to define granular ingress and egress rules based on labels, namespaces, or IP blocks.
 * **Network Access Control Lists (NACLs) & VPC Security Groups:** Protects the cluster infrastructure at the subnet and node levels, managing traffic entering or leaving the VPC environment.
 
+##### **Kubernetes Network Policies**
 
+By default, Kubernetes implements a flat networking model where all pods within a cluster gets its own IP address and can communicate with one another without encryption or restriction.**EKS achieves this** using **Amazon VPC CNI plugin**.
+
+In traditional Docker networking, containers sit behind a private bridge network on a host and require port mapping and NAT to talk to containers on other hosts. Kubernetes eliminates that complexity with three core rules:
+
+* **Every Pod gets its own IP:** Pods do not share the node's IP for pod-to-pod traffic; each Pod is treated like a first-class citizen on the network with a unique IP.
+* **No NAT between Pods:** Any Pod on Node A can talk directly to any Pod on Node B using their exact Pod IPs—no port forwarding or address translation occurs.
+* **Symmetric visibility:** The IP address a Pod sees itself as having is the exact same IP address that other Pods see it as having.
+
+The VPC CNI attaches ENIs to your EC2 worker nodes and assigns those secondary VPC IP addresses directly to your Pods—making your Pods native citizens of your AWS VPC. _Because all Pods can talk to each other by default in a flat network, you want to restrict traffic between Pods._
+
+To restrict & secure this traffic, Kubernetes utilizes **Network Policies**, which act as a firewall for pods, functioning similarly to Security Groups for EC2 instances.These policies manage ingress and egress traffic between pods and can also be used to regulate communication between pods and resources located outside the cluster.
+
+**Additive "Allow-Only" Model:** Policies strictly support "**allow-only**" rules. There is no concept of an explicit "deny" rule; if a policy is applied to a pod, everything is denied by default unless an explicit rule is created to permit the traffic. **Default Deny Mechanism:** Once a network policy is applied to a specific set of pods within a namespace, any traffic not explicitly permitted by a rule is dropped.
+
+**Namespace Scoped:** Much like Kubernetes Roles and RoleBindings, Network Policies are limited to the namespace in which they are created. **Granular Targeting:** Administrators can apply these policies to specific subsets of pods within a namespace by utilizing labels and selectors.
+
+##### **VPC Security Groups and NACLs:**
+
+When an EKS cluster is created, When you create an Amazon EKS cluster, AWS automatically creates a **Cluster Security Group** (often named something like `eks-cluster-sg-<cluster-name>-<id>`), which allows communication between Control plane and nodes from managed node group
+
+It acts as a statefull virtual firewall that **automatically by-default allows** all unrestricted traffic between the **EKS Control Plane** (managed by AWS) and your **Managed Node Groups** (your EC2 worker nodes). Without it, the Kubernetes API server (control plane) **couldn't** communicate with the `kubelet` running on your worker nodes to schedule pods, pull logs, or run `kubectl exec`, and your nodes couldn't report their status back to the control plane.
+
+
+
+**Node-Level Security Groups (and the Least-Privilege Problem):** You can attach additional Security Groups to worker node ENIs to allow traffic to/from external AWS resources (such as RDS databases or Load Balancers). However, because standard pods share the node's ENIs, **every pod on that node inherits the exact same Security Group rules**, violating the **principle of least privilege** when pods require different access levels.\
+**Security Groups for Pods (Fine-Grained Control):.** Because of VPC\_CNI, Pods becomes first clas citizens , meaning each pods has it won IP address using **special network interface called Trunk network interface**, which allows each pods to have their own network interface.&#x20;
+
+* **Trunk ENI:** Attached to the EC2 worker node to manage pod-level network multiplexing.
+* **Branch ENI:** Dynamically provisioned per pod and linked to the Trunk ENI. Because a Security Group attaches to an ENI, assigning a Branch ENI to a pod lets you apply **dedicated AWS Security Groups directly to individual pods** for fine-grained traffic control.
+
+VPC applies this and assign IP addreses from that same network CIDR range these interfaces. and because anything to which network interfaces can be attached, implies that Security Groups can also be applied on to tht ENI. This is much better for fine-grained traffic control for each Pods directly.<br>
+
+<figure><img src=".gitbook/assets/image (63).png" alt="" width="563"><figcaption></figcaption></figure>
+
+**For Implementation**: we create **Security Group Policy** to specify \
+the pods in namespace and \
+Security Group ID's to to describe which SG to apply to these pods.
+
+NOTE: SGs for PODs ate only supported for specific NITRO instances only, and also there is a limit on the number of interfaces per instance type.
+
+* **Max ENIs per Instance:** Depends on the **instance type** (e.g., `t3.micro` = 2, `m5.large` = 3, `c5.18xlarge` = 15+).
+* **ENI Rules:**
+  * Starts with 1 **primary ENI (`eth0`)** that cannot be detached; **secondary ENIs** can be moved between instances.
+  * ENIs must be in the **same Availability Zone** as the instance.
+  * Fewer allocated **ENA queues** can free up capacity for max ENIs on supported instances.
+* **Multiple IPs per ENI:** One ENI is **not** limited to one IP. It holds **1 primary private IPv4** plus multiple **secondary private IPv4s**, **IPv6s**, and **1-to-1 mapped Elastic IPs**.
+* **IP Limits per ENI:** Also scales by instance type (e.g., `t3.micro` = 2 IPs/ENI, `m5.large` = 10 IPs/ENI, `c5.18xlarge` = 50 IPs/ENI).
+* **OS Note:** The guest OS must recognize newly added secondary IPs (modern Amazon Linux/Ubuntu AMIs do this automatically).
+* **CLI Check:** `aws ec2 describe-instance-types --instance-types <type> --query 'InstanceTypes[].NetworkInfo'`&#x20;
+
+
+
+**VPC NACLs (Network Access Control Lists):** Unlike stateful Security Groups that operate at the ENI/instance/pod level, **NACLs** act as **stateless** firewalls at the **VPC subnet level** (requiring explicit inbound and outbound rules) and affect all nodes and pods running inside that subnet.
+
+##### Traffic Encryption:
+
+For traffic encryption between Pods or between Pods and Services:
+
+• SSL/TLS Cert at Load Balancer level.\
+• Service Mesh: apply encryption between PODS.\
+• Use **NITRO** instances: use encryption by default, but very limited availability, Check latest docs before.<br>
+
+##### Securing access from Pod to AWS services:
+
+Manage access between Application running in Pod to the AWS Services using IAM Roles. Pods by-default uses **IAM Roles/Instance-Profiles** of the instance in case of requiring access to the AWS services. This, again as before in case of Security groups with Node, creates a issue with **principle of least privilege** as in the pods which does not even require permission access to the services will get that due to Instance Profile.
+
+AWS way for tackling this issue:
+
+**IRSA (IAM Roles for Service Accounts):** An AWS-specific feature that utilizes **OIDC** IdP to **map** an **IAM role to a Kubernetes ServiceAccount**. This allows pods to receive temporary, scoped AWS credentials through environment variables without needing long-lived node-level permissions. Amazon EKS automatically creates the cluster's **OIDC issuer URL**, but it does NOT automatically create the corresponding IAM OIDC Identity Provider in your AWS account.
+
+**Pod Identity:** A newer, simplified AWS method that automates the management of IAM credentials for pods using the **Amazon EKS Pod Identity Agent (a daemonset)**. This agent/daemonsets needs to **installed** first as **EKS managed add-on**.
+
+It removes the need for OIDC configuration. Here, each Pod gets access to the required services by using IAM roles associated with the service account of pods. By default, each namespace have its own default service account named **`default` ,** relying on it for everything means any pod running in that namespace inherits the exact same IAM permissions.\
+By creating **separate** ServiceAccounts (e.g., `s3-reader-sa`, `dynamodb-writer-sa`), you can map specific IAM roles only to the exact pods that need them via **EKS Pod Identity** (or IRSA).
+
+{% code title="" %}
+```yaml
+#Create ServiceAccount in K8 cluster
+kubectl create serviceaccount my-app-sa -n my-namespace
+
+#Reference the ServiceAccount in your Pod or Deployment YAML so it stops using default:
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+  namespace: my-namespace
+spec:
+  serviceAccountName: my-app-sa  # <-- Overrides the 'default' SA
+  containers:
+    - name: app
+      image: my-app-image
+
+```
+{% endcode %}
+
+
+
+**NOTE**: EC2 instance profiles are completely bypassed for pod-level AWS permissions. Your application pods **do not** use the EC2 instance profile to access AWS services.
+
+**BEST PRACTISE:**\
+Because **pods without a Pod Identity** association could theoretically fall back to querying the EC2 Instance Metadata Service (IMDSv2) and inherit the node's instance profile permissions, AWS recommends blocking pod access to IMDS (by setting the EC2 metadata hop limit to `1`) and keeping the EC2 instance profile strictly scoped to minimal node-management policies (`AmazonEKSWorkerNodePolicy`, `AmazonEC2ContainerRegistryReadOnly`, and `AmazonEKS_CNI_Policy`).
 
 
 
