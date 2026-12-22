@@ -1016,9 +1016,84 @@ jobs:
 
 ### EKS Security
 
-#### ServiceAccount
+#### Securing Images
 
-A **ServiceAccount** is an **identity for a&#x20;**_**pod**_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By **default**, every namespace has one called `default`.
+1. Base Images: Use alpine or Distroless (it lacks `/bin/sh` and `apk`/`apt` ) Base images or Scratch images
+2. Use Official Images (note: they may, still contain **high/critical** vulnerability)\
+   Images are **Immutable**. They cannot be edited, any edit will create a new image ver.
+3. Use Images with their proper tags or say **Pin the Images with Tags**. Using **tag:latest** is generally not recommended as it keeps changing.
+
+<div align="left"><figure><img src=".gitbook/assets/image (64).png" alt="" width="310"><figcaption></figcaption></figure></div>
+
+<div align="right"><figure><img src=".gitbook/assets/image (65).png" alt="" width="312"><figcaption></figcaption></figure></div>
+
+3. Use **SAST** ie Image vulnerability scanner like **Trivy/Docker Scout/AWS ECR**
+
+{% code title="" overflow="wrap" expandable="true" %}
+```bash
+trivy image nginx:1.26.1 --severity HIGH,CRITICAL
+```
+{% endcode %}
+
+With AWS ECR, it uses in-house **AWS Inspector** for the vulnerability scanning. It is Disabled by default.  It scans Images OS and Programming language packages and send the reports to **AWS Security HUB,** so better audit management.\
+Also, we can enable continuous scanning.
+
+
+
+4. Do not use Root user in Image. Create a **non-privileged user** for image operations. \
+   In container security, the **root user** refers to the identity inside the container (User ID `0`), while **privileged** refers to the level of kernel and hardware access granted to the container itself.
+
+If an attacker compromises an app running as **root** inside a standard container, they already have full control inside that container, making it much easier to exploit a vulnerability and break out onto the host machine.
+
+If that container is also **privileged**, breaking out gives the attacker immediate, unrestricted control over the host machine. A "**privileged**" user is any account with elevated system permissions beyond a standard user—which includes **`root`**, users with **`sudo`** access, or processes granted special Linux kernel capabilities. When a container is run in `--`**`privileged`** mode, it strips away almost all security isolation, giving the container direct access to the host's hardware, devices, and kernel
+
+To implement this security best practice in your Dockerfile, you should define a specific user and group, ensuring the application processes do not run with root-level privileges.
+
+#### Recommended Dockerfile Implementation:
+
+```dockerfile
+FROM python:3.11-slim
+
+# 1. Install dependencies while still root
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# 2. Create a non-privileged, non-root user and group (UID/GID 10001)
+RUN groupadd -g 10001 appgroup && \
+    useradd -u 10001 -g appgroup -s /sbin/nologin -M appuser
+
+# 3. Copy application files and give ownership to the new user
+COPY --chown=appuser:appgroup . .
+
+# 4. Switch to the non-root user for runtime operations
+USER appuser
+
+CMD ["python", "app.py"]    
+```
+
+#### Key Considerations:
+
+* **Principle of Least Privilege:** By running as a non-root user, you minimize the blast radius if an attacker manages to exploit a vulnerability in your application.
+* **File System Permissions:** Ensure that any logs, temporary directories, or configuration files the application needs to write to are explicitly owned by the non-privileged user created in the Dockerfile.
+* **Preventing Host Escalation:** Running as root inside a container can sometimes be leveraged to gain host-level access if the container runtime is misconfigured or if specific security capabilities (like `--privileged`) are enabled. Using a dedicated user effectively mitigates this risk.
+
+_**Note**: Ensure your application runs on a port higher than `1024`, such as `8080`, because non-privileged users are blocked by Linux from binding to ports `80` or `443`._
+
+**The `--privileged`** flag essentially turns off container isolation, turning a container's `root` user into the actual `root` user of the host machin&#x65;**.** By default, even if you run as **`root`** inside a container, Docker puts strict walls around what that `root` user can touch on the host. Adding `--privileged` knocks those walls down
+
+* **Without `--privileged` (as container `root`):** If you try to mount the host's main hard drive (`mount /dev/sda1 /mnt`) or change a host kernel setting (`echo 1 > /proc/sys/...`), the host kernel blocks you with `Permission denied` or `Read-only file system`.
+* **With `--privileged` (as container `root`):** Both commands succeed.An attacker inside this privileged container can read your Host SSH keys, overwrite host system files, or install malware directly onto the host server.
+
+5. LINTING: Linting can used for **DockerFiles(Hadolint)** in addition to programming code as well as IAC code. Best Practise is go use liniting fo dockerfiles in repo before building the image and uploading to Image Repos.
+6. Enable **Tag Immutability** in Image Repos. Enabling tag immutability prevents anyone—including compromised CI/CD pipelines or malicious insiders—from overwriting an existing image tag (like `v1.2.0` or `prod`\
+   **Stops Supply Chain Tampering:** Once `myapp:v1.0.4` is pushed, it is locked forever. Any attempt to push a new image with the `v1.0.4` tag is rejected by the registry. Stops bad habits like repeatedly overwriting `:latest` or `:prod` in production deployments.
+   1. **Tag with Git Commit SHA or Build ID:** Push images using unique identifiers like `myapp:git-8f92a1b` or semantic versions like `myapp:1.4.2`.
+   2. **Pin by Digest in Production:** For maximum security, deploy using the immutable SHA-256 digest (`myapp@sha256:9f86d08...`) in your Kubernetes manifests or Docker Compose files.
+
+#### Service Account
+
+A **Service Account** is an **identity for a&#x20;**_**pod**_ inside Kubernetes, the same way a user account is an identity for a _person_. When a pod runs, it runs "as" a service account. By **default**, every namespace has one called `default`.
 
 It is used for two things:
 
