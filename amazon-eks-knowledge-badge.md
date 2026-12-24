@@ -86,20 +86,20 @@ Nodes/Machines where the actual application workloads run, hosting the pods that
 
 \
 Management component running in data Plane Nodes(Worker nodes):\
-• **kubelet**: Listens for instructions from the control plane and performs the requested actions. It's responsible for starting, stopping, and maintaining application containers as directed by the control plane. By having a kubelet on each node, Kubernetes ensures that every node can be managed centrally.\
-• **kube-proxy:** Handles networking in worker nodes\
+• **kubelet**: Listens for instructions from the control plane and performs the requested actions. It's responsible for starting, stopping, and maintaining application containers as directed by the control plane. By having a kubelet on **each node,** Kubernetes ensures that every node can be managed centrally. Native OS process. managed by Host init system (e.g., `systemd`).  `systemctl status kubelet.`\
+• **kube-proxy:** Handles networking in worker nodes. tuns as DaemonSets\
 • **Container Runtime Engine**: like containerd, Docker Engine.
 
-<br>
+**Runs directly on the host OS.** The `kubelet` is installed as a native background service (daemon) on the underlying operating system, usually managed by `systemd` . `kubelet` is the very agent responsible for receiving Pod specifications and starting containers on a node. Because the `kubelet` is required to run Pods in the first place, Kubernetes cannot deploy the `kubelet` as a Pod or DaemonSet.
 
 <div align="left"><figure><img src=".gitbook/assets/image (26).png" alt="" width="563"><figcaption></figcaption></figure></div>
 
 <div align="left"><figure><img src=".gitbook/assets/image (28).png" alt="" width="375"><figcaption><p>Fault Tolerant + Hogh Availabilty</p></figcaption></figure></div>
 
 POD: A **Pod** is the smallest deployable unit in Kubernetes that wraps one or more containers.\
-While it's technically possible to have multiple containers in a pod, the best practice/recommended approach is to keep one container per pod for non-tightly coupled microservices. This design principle aligns with the single responsibility concept and makes applications easier to manage, scale, and troubleshoot.
+While it's technically possible to have multiple containers in a pod, the Best Practice/Recommended approach is to keep one container per pod for **non-tightly** coupled microservices. This design principle aligns with the single responsibility concept and makes applications easier to manage, scale, and troubleshoot.
 
-A **Pod** is a group of Linux processes (containers) that share the same isolated Linux namespaces—specifically the **network namespace**, **IPC namespace**, and **storage volumes**—so they behave as if they are running inside the same virtual machine.
+A **Pod** is a group of Linux processes (containers) that share the same **isolated Linux namespaces**—specifically the **network namespace**, **IPC namespace**, and **storage volumes**—so they behave as if they are running inside the same virtual machine.
 
 **IMPORTANT**: Each Pod is allocated its own single IP address. \
 If an application needs its own unique IP address, then it needs its own POD.
