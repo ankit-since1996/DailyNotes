@@ -24,4 +24,4 @@
 * [Amazon EKS - Knowledge Badge](amazon-eks-knowledge-badge.md)
 * [Amazon ECS - Knowledge Badge](amazon-ecs-knowledge-badge.md)
 * [Kustomize](kustomize.md)
-* [Kubernetes\_Too\_Many\_Pods\_Troubleshooting\_Summary](kubernetes_too_many_pods_troubleshooting_summary.md)
+* [Kubernetes\_Too\_Many\_Pods\_Troubleshoot\_Summary](kubernetes_too_many_pods_troubleshoot_summary.md)
