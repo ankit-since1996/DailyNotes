@@ -1,43 +1,29 @@
----
-description: >-
-  Origin Story:
-  https://cloud.google.com/blog/products/containers-kubernetes/from-google-to-the-world-the-kubernetes-origin-story
----
+# Page101: K8/ECS/EKS
 
-# Page1: Introduction
+K8 CKA Exam New Curriculum: [https://github.com/cncf/curriculum/blob/master/CKA\_Curriculum\_v1.33.pdf](https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.33.pdf)
 
-### **CONTENT:**&#x20;
+Changes: [https://training.linuxfoundation.org/certified-kubernetes-administrator-cka-program-changes/](https://training.linuxfoundation.org/certified-kubernetes-administrator-cka-program-changes/)
 
-<pre data-line-numbers><code> Container Orchestration
- Kubernetes Introduction
- Installation: Minikube &#x26; Kubeadm
- Kubernetes Architecture
- Understanding the Kubeconfig file
- Pods vs Docker Containers
- Pods and Init Containers
- Commands and Arguments
- Multicontainer Patterns: Sidecar, Ambassador, Adapter
- Labels &#x26; Selectors
- ReplicaSets &#x26; Deployments
- Deployment Patterns
- Namespaces
- Services: ClusterIP, NodePort, Load Balancer, Headless, Port Forwarding
- Ingress Controllers and Resources: Path vs URL-based Routing
- Volumes: emptyDir, HostPath
- Persistent Volumes: Storage Classes, PV &#x26; PVC
- StatefulSets for Stateful Applications                 
- Manual Scheduling: Node/Pod Affinity, NodeName, and
- NodeSelector, Taints, and Tolerations
- Kubernetes Probes: Readiness, Liveness and Startup
- Resource Limits
- Static Pods &#x26; DaemonSets
- Jobs and CronJobs
- Config Maps &#x26; Secrets
- RBAC: Authentication and Authorization
-<strong> Cluster Maintenance and Upgrade                                       
-</strong></code></pre>
+New Topics: API-Gateway, HPA, VPA, CRDs, HELM, Kustomize.
 
-> Q: What is POD? What is a container? Can we have more than one container in a Pod? In which cases can we use multi-container Pods?&#x20;
->
-> As the pod is the smallest management unit in the K8 cluster, we do not have a concept of deploying containers in a Cluster. It's always a Pod deployment in a Cluster. Inside that Pod, we can have containers, and one Pod can have multiple containers in it, depending on the use case.
+Exam Practice: [https://www.itexams.com/exam/CKA](https://www.itexams.com/exam/CKA)
 
+LinkedIn Post Someone Passed CKA: [https://www.linkedin.com/posts/jamesspurin\_kubernetes-cka-cloudnative-activity-7297971531777822720-W8dg/?rcm=ACoAAD3723UBh0b3GgBnJUvSSRdvy\_MEpvwVwxs](https://www.linkedin.com/posts/jamesspurin_kubernetes-cka-cloudnative-activity-7297971531777822720-W8dg/?rcm=ACoAAD3723UBh0b3GgBnJUvSSRdvy_MEpvwVwxs)
+
+
+
+Cert Exam Prep :&#x20;
+
+skillcerpro
+
+[https://www.udemy.com/course/certified-kubernetes-administrator-with-practice-tests/?couponCode=LETSLEARNNOW](https://www.udemy.com/course/certified-kubernetes-administrator-with-practice-tests/?couponCode=LETSLEARNNOW)
+
+
+
+Reddit Posts:
+
+[https://www.reddit.com/r/kubernetes/comments/gldbkk/cka\_exam\_good\_exercisemock\_exam\_resources/](https://www.reddit.com/r/kubernetes/comments/gldbkk/cka_exam_good_exercisemock_exam_resources/)
+
+h[ttps://www.reddit.com/r/CKAExam/comments/1jbi4iw/discussion\_of\_the\_updated\_feb\_18th\_2025\_cka\_exam/](https://www.reddit.com/r/CKAExam/comments/1jbi4iw/discussion_of_the_updated_feb_18th_2025_cka_exam/)
+
+[https://www.reddit.com/r/devops/comments/1hr0mjw/passed\_cka\_exam\_two\_days\_ago\_some\_tidbits/](https://www.reddit.com/r/devops/comments/1hr0mjw/passed_cka_exam_two_days_ago_some_tidbits/)

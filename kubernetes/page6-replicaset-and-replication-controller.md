@@ -9,7 +9,7 @@
 * **Kube controller managers** in the master are responsible for regulating the state of the system. If they **detect any drift** in the current state of the cluster, they **instruct the kubelets** component in the workers to spin up additional pods (depending on the desired state) to bring the cluster back to the desired state.
 * So, Kubernetes strictly ensures that all the containers running across the cluster are always in the desired state
 
-<figure><img src=".gitbook/assets/image (12).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (12).png" alt=""><figcaption></figcaption></figure>
 
 Need for Replication:
 
@@ -17,7 +17,7 @@ Need for Replication:
 * Load balancing: Route traffic for better load balancing.
 * Reliable: One goes down, others take care of the load in mean meantime.
 
-<figure><img src=".gitbook/assets/image (13).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (13).png" alt=""><figcaption></figcaption></figure>
 
 K8s allows us to automate deployments, scale, and manage containerized applications. Different ways to deploy our application(pods) on Kubernetes: The Latest two different resources that Kubernetes provides for deploying pods: **Deployments** and **StatefulSet**
 
@@ -40,13 +40,13 @@ So, for managing the POD desired state, Kubernetes provides two controllers: **R
 
     &#x20;             &#x20;
 
-    <figure><img src=".gitbook/assets/image (14).png" alt="" width="563"><figcaption></figcaption></figure>
+    <figure><img src="../.gitbook/assets/image (14).png" alt="" width="563"><figcaption></figcaption></figure>
 
 **Note\*: RC** helps even in the case of a single running pod application, by bringing a new pod in case your current pod goes down.&#x20;
 
 Isolating Pod from ReplicationController **Using Labels:**
 
-<figure><img src=".gitbook/assets/image (15).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (15).png" alt=""><figcaption></figcaption></figure>
 
 **Scaling Replication Controller:**
 
@@ -62,7 +62,7 @@ Delete controller:
     
 ```
 
-<figure><img src=".gitbook/assets/image (7).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (7).png" alt=""><figcaption></figcaption></figure>
 
 The replication controller deploys pod replicas that have specific labels attached to them. We can use those labels as selectors in the controller, therefore making this controller t**rack/monitor** all pods with these specific labels, which helps in pods' auto-healing.
 
@@ -155,13 +155,13 @@ kubectl get rc --show-labels  #if no label provided, RC will use pod label as th
 
 \*: Create a separate pod with the same labels as the one mentioned in ReplicationController:
 
-<div><figure><img src=".gitbook/assets/image (1) (1) (1) (1).png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/image (3) (1) (1).png" alt=""><figcaption></figcaption></figure></div>
+<div><figure><img src="../.gitbook/assets/image (1) (1) (1) (1).png" alt=""><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/image (3) (1) (1).png" alt=""><figcaption></figcaption></figure></div>
 
 This is what happens here: "**If there are too many pods, the ReplicationController terminates the extra pods**" ie, as we have already defined 3 at the max limit of pod replicas, so when we start a separate pod with same label as being used by controller selector, it will terminte that pod as the max replica condifition is already met.                                                                                                                                   &#x20;
 
 &#x20;**\***&#x41;ll these points are valid only if we are in the **same namespace.** We can create pods with the same label in different namespaces, and they will get created.
 
-<figure><img src=".gitbook/assets/image (6) (1).png" alt=""><figcaption><p><br></p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (6) (1).png" alt=""><figcaption><p><br></p></figcaption></figure>
 
 <mark style="color:red;">**VERY IMP:**</mark> The scale-up and down of pod replicas are random in the case of these three controllers. But StatefulSet Controllers scale up and down in an ordered manner. Pod scheduling order is being maintained&#x20;
 

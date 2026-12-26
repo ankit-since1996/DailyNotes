@@ -1,12 +1,12 @@
 # Page3: Kubernetes Architecture
 
-<figure><img src=".gitbook/assets/image (1) (1) (1) (1) (1) (1).png" alt=""><figcaption><p><a href="https://jvns.ca/blog/2017/06/04/learning-about-kubernetes/">https://jvns.ca/blog/2017/06/04/learning-about-kubernetes/</a></p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (1) (1) (1) (1) (1) (1).png" alt=""><figcaption><p><a href="https://jvns.ca/blog/2017/06/04/learning-about-kubernetes/">https://jvns.ca/blog/2017/06/04/learning-about-kubernetes/</a></p></figcaption></figure>
 
-<figure><img src=".gitbook/assets/image (2) (1) (1) (1).png" alt=""><figcaption><p>K8s Architecture Control Plane</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (2) (1) (1) (1).png" alt=""><figcaption><p>K8s Architecture Control Plane</p></figcaption></figure>
 
 ## **Master Node / Control Plane**
 
-<figure><img src=".gitbook/assets/image (5) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (5) (1) (1) (1).png" alt=""><figcaption></figcaption></figure>
 
 #### Key Points:
 
@@ -345,7 +345,7 @@ It is only accessible within the cluster (ClusterIP type)
   * The Endpoint Controller updates that single `Endpoints` object in `etcd`.
   * The API Server then has to broadcast the **entire 5,000-IP object** to `kube-proxy` on every single node in the cluster (if you have 500 nodes, that's 500 copies of a huge payload for a single IP change). This caused severe CPU and network bottlenecks in large clusters.
 
-<div data-with-frame="true"><figure><img src=".gitbook/assets/diagram_endpointslice.svg" alt=""><figcaption></figcaption></figure></div>
+<div data-with-frame="true"><figure><img src="../.gitbook/assets/diagram_endpointslice.svg" alt=""><figcaption></figcaption></figure></div>
 
 2\. `EndpointSlices` **(The Modern Standard)**\
 Introduced to solve the scaling bottleneck, `EndpointSlices` split that single giant phonebook into smaller, manageable chunks.
@@ -473,7 +473,7 @@ This mechanism is fundamental to Kubernetes networking, allowing applications to
 
 
 
-<figure><img src=".gitbook/assets/Screenshot from 2025-04-20 12-50-03.png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/Screenshot from 2025-04-20 12-50-03.png" alt=""><figcaption></figcaption></figure>
 
 #### **Container Runtime Environment**
 
@@ -562,7 +562,7 @@ Kubernetes kubelet → cri-dockerd (external shim) → Docker daemon → contain
 
 ### &#x20;                             &#x20;
 
-<figure><img src=".gitbook/assets/image (11).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (11).png" alt=""><figcaption></figcaption></figure>
 
 
 

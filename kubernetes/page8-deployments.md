@@ -4,7 +4,7 @@ description: Recommended way to deploy application pods or replicasets.
 
 # Page8: Deployments
 
-<figure><img src=".gitbook/assets/image (20).png" alt="" width="375"><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (20).png" alt="" width="375"><figcaption></figcaption></figure>
 
 #### Rolling Updates:
 
@@ -40,7 +40,7 @@ Tracks Pod health and adds/removes pods as needed to bring the deployment to the
 
 **NOTE :\*** After the complete deployment, we will not see the old objects, but the configuration will be maintained in the deployment, so that we can revert in case of rollback.
 
-<figure><img src=".gitbook/assets/image (19).png" alt="" width="255"><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (19).png" alt="" width="255"><figcaption></figcaption></figure>
 
 <mark style="color:red;">Release Update Strategies</mark>: A new deployment triggers a rollout/Release.
 
@@ -56,7 +56,7 @@ Tracks Pod health and adds/removes pods as needed to bring the deployment to the
 
 Recreate:
 
-<div><figure><img src=".gitbook/assets/image (22).png" alt="" width="375"><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250708201135-988x535.png" alt="" width="375"><figcaption></figcaption></figure></div>
+<div><figure><img src="../.gitbook/assets/image (22).png" alt="" width="375"><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/Screenshot-20250708201135-988x535.png" alt="" width="375"><figcaption></figcaption></figure></div>
 
 ```
 #
@@ -153,7 +153,7 @@ All pods are terminated at once, and all get created at once. Leading to downtim
 
 **Rolling**:
 
-<div><figure><img src=".gitbook/assets/image (23).png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250708204759-655x404.png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250708204838-640x356.png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/Screenshot-20250708204915-393x361.png" alt=""><figcaption></figcaption></figure></div>
+<div><figure><img src="../.gitbook/assets/image (23).png" alt=""><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/Screenshot-20250708204759-655x404.png" alt=""><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/Screenshot-20250708204838-640x356.png" alt=""><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/Screenshot-20250708204915-393x361.png" alt=""><figcaption></figcaption></figure></div>
 
 &#x20;<mark style="color:red;">The</mark> `maxUnavailable` <mark style="color:yellow;">setting determines how many pods can be unavailable during the update process, while</mark> `maxSurge` <mark style="color:yellow;">controlling how many additional pods can be created above your desired replica count. The default is</mark> <mark style="color:red;">25%</mark> <mark style="color:yellow;">if values are not provided, which means that only 25% of pods are unavailable during updates, and it does not update more than 25% of pods at a time.</mark>
 
@@ -188,7 +188,7 @@ rolling-deploy-5945559446-kc4w4   1/1     Running   0          18s
 rolling-deploy-5945559446-pfwww   1/1     Running   0          18s
 ```
 
-<figure><img src=".gitbook/assets/image (21).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (21).png" alt=""><figcaption></figcaption></figure>
 
 ```
 // Some code
@@ -213,7 +213,7 @@ kubectl scale deployment/<deployment-name> --replicas=10
 kubectl scale deployment/<deployment-name> --replicas=0
 ```
 
-<div><figure><img src=".gitbook/assets/image (4) (1).png" alt=""><figcaption></figcaption></figure> <figure><img src=".gitbook/assets/K8.png" alt=""><figcaption></figcaption></figure></div>
+<div><figure><img src="../.gitbook/assets/image (4) (1).png" alt=""><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/K8.png" alt=""><figcaption></figcaption></figure></div>
 
 
 
@@ -231,11 +231,11 @@ Once the testing is done on v2, we will shift the traffic to the new version and
 
 **Canary deployment:** Requires Istio-like applications to implement.
 
-<figure><img src=".gitbook/assets/image (5) (1).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (5) (1).png" alt=""><figcaption></figcaption></figure>
 
 Not Possible without Istio-like tools.
 
-<figure><img src=".gitbook/assets/image (1) (1).png" alt=""><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (1) (1).png" alt=""><figcaption></figcaption></figure>
 
 
 

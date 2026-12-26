@@ -6,7 +6,7 @@ adds l**ogical metadata** to the Kubernetes objects like services, deployments, 
 
 Key Value pairs that can be added at creation time or later stages. Many objects can carry the same label(s).
 
-<figure><img src=".gitbook/assets/image (6).png" alt="" width="261"><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (6).png" alt="" width="261"><figcaption></figcaption></figure>
 
 **Using the Imperative way of creating labels:**
 
@@ -47,7 +47,7 @@ kubectl annotate pod nginx owner=ankit
 kubectl describe pods nginx
 ```
 
-<figure><img src=".gitbook/assets/image (16).png" alt="" width="320"><figcaption><p>means this app is exposing its metric on 9102 port on /metrics path</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (16).png" alt="" width="320"><figcaption><p>means this app is exposing its metric on 9102 port on /metrics path</p></figcaption></figure>
 
 UseCase: These annotations can be used by external apps/tools
 
@@ -68,13 +68,13 @@ In this case, these keys are not random but very specific to the tools that will
 
 * **Equality-based selectors:** Select objects that have a specific label key-value pair. Example: `app=nginx or tier != backend`. Operators ( = , !=   ). Used by Replication Controllers and Services.
 
-<figure><img src=".gitbook/assets/image (9).png" alt="" width="350"><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (9).png" alt="" width="350"><figcaption></figcaption></figure>
 
 
 
 * **Set-based selectors:** Allow for more complex selection criteria, such as selecting objects based on whether a label exists or if its **value is within a set of values.**                                                           Example: `environment in (production, qa)`.  Operators: in, notin, exists. Used in ReplicaSets, Deployments, DaemonSets.
 
-<figure><img src=".gitbook/assets/image (10).png" alt="" width="420"><figcaption><p>matchLabels and matchExpressions</p></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (10).png" alt="" width="420"><figcaption><p>matchLabels and matchExpressions</p></figcaption></figure>
 
 <mark style="color:red;">**Note**</mark>**:\*** Comma separator acts as <mark style="color:green;">**AND**</mark>**&#x20;operator.**
 

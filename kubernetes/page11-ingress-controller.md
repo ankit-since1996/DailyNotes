@@ -59,7 +59,7 @@ All these domains can point to the same load balancer IP (e.g., `203.0.113.10`),
 >
 > Even if your load balancer has multiple IPs internally, you typically expose one primary IP or use DNS-based routing to present a single entry point for your domains.
 
-<figure><img src=".gitbook/assets/image (24).png" alt="" width="271"><figcaption></figcaption></figure>
+<figure><img src="../.gitbook/assets/image (24).png" alt="" width="271"><figcaption></figcaption></figure>
 
 Ingress Controller Flow:
 
