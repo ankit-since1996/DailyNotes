@@ -4,10 +4,6 @@
 
 ## Kubernetes
 
-```yaml
-collapsed: true
-```
-
 * [Page1: Introduction](kubernetes/page1-introduction.md)
 * [Page2: Container Orchestration](kubernetes/page2-container-orchestration.md)
 * [Page3: Kubernetes Architecture](kubernetes/page3-kubernetes-architecture.md)
