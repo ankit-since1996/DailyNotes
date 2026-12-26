@@ -1,0 +1,129 @@
+# Page 12: Kubernetes Volumes
+
+Kubernetes <a href="https://kubernetes.io/docs/concepts/storage/volumes/" target="_blank">volumes</a> provide a way for containers in a Pod to access and share data via the filesystem. \
+Each container in a pod, has its own **isolated filesystem**, which comes from container's image. Normally, container's filesystem is temporary—if the container crashes and restarts, any files written inside it are wiped clean. <mark style="color:red;">Also, two containers in the same Pod cannot see each other's files by default.</mark>&#x20;
+
+\
+**Without volumes, container data is stored on the host's local disk (hard drive/SSD), not just in RAM.** Even though we call container storage "temporary" (ephemeral), it is still physically written to the node's actual storage drive—usually inside a system directory like `/var/lib/containerd` or `/var/lib/docker`.
+
+> When Kubernetes starts a container without a volume, the container runtime sets up an **Overlay Filesystem** directly on the host machine's hard drive:
+>
+> * **Read-Only Image Layers:** Your base Docker image (OS files, app code) sits on the host's disk as read-only layers.
+> * **Writable Container Layer:** The runtime creates a brand-new, empty folder on the host's hard drive specifically for that container. Whenever your app creates, edits, or deletes a file inside the container, it is actually writing to this folder on the host's disk.
+>
+>
+>
+> It doesn't vanish because it was in RAM—it vanishes because **Kubernetes actively deletes that writable folder** from the host's hard drive the moment the container stops, crashes, or gets replaced.
+>
+> \
+> <mark style="color:red;">**NOTE**</mark>: When you define a `VOLUME` in a `Dockerfile` and deploy that image to Kubernetes, **Kubernetes completely ignores the `VOLUME` instruction as a persistent storage mechanism and treats that directory as ephemeral container storage.**\
+> <mark style="color:red;">**Best Practice:**</mark> If your image is primarily meant for Kubernetes, **omit the `VOLUME` instruction from your `Dockerfile`**. Instead, manage all storage explicitly in your Kubernetes YAML manifests using `PersistentVolumeClaims` (for durable data) or `emptyDir` (for temporary scratch space).
+
+
+
+A Kubernetes **Volume** solves both problems by acting like a shared external folder plugged into the containers:
+
+* **Access:** Your app reads and writes to it using standard file operations (like saving logs, images, or database records), completely unaware of where the physical storage lives.
+* **Share:** If you mount the exact same Volume to `/logs` in Container A and `/input` in Container B, anything Container A writes to `/logs` instantly appears in Container B's `/input` folder.
+
+Data sharing can be between different local processes within a container, or between different containers, or between Pods.
+
+By default, every data of a container is stored exclusively inside the container's ephemeral file system. Because this ephemeral storage is tied directly to the lifecycle of the container, means that if a container crashes or is deleted, all data stored within it is lost.  \
+It is unsuitable for applications that require data persistence, such as databases or stateful services.&#x20;
+
+**Kubernetes Volumes** provide a mechanism to decouple the storage lifecycle from the container lifecycle, allowing data to persist across container restarts, rescheduling, or **even node failures**.
+
+### Why volumes are important
+
+* **Data persistence:** On-disk files in a <a href="https://kubernetes.io/docs/concepts/containers/" target="_blank">container</a> are ephemeral, which presents some problems for non-trivial applications when running in containers. One problem occurs when a container crashes or is stopped; the container state is not saved, so all of the files that were created or modified during the lifetime of the container are lost. After a crash, kubelet restarts the container with a clean state.
+* **Shared storage:** Another problem occurs when multiple containers are running in a `Pod` and need to share files. It can be challenging to set up and access a shared filesystem across all of the containers.
+
+#### Three Levels of Kubernetes Storage
+
+0\. **Container-Level Storage:** This is ephemeral storage tied strictly to the container's lifecycle; when the container stops or crashes, all data within this layer is permanently lost.
+
+1. **Pod-Level Storage (Ephemeral):** This storage is independent of the individual container lifecycle but remains bound to the Pod's lifecycle. While data persists across container restarts within the same Pod, it is destroyed the moment the Pod is deleted or terminated. This is primarily used for temporary file sharing between sidecar containers within a single Pod.
+2. **Node-Level Storage (Local):** This storage exists independently of both the container and Pod lifecycles, as it is anchored to the physical storage of a specific worker node (e.g., `hostPath`). Data survives Pod rescheduling, but remains inaccessible to containers running on other nodes. Because it is tied to the physical host, the data is lost if the node itself suffers a hardware failure or is decommissioned.
+3. **Cluster-Level Storage (External/Persistent):** This storage is fully decoupled from the lifecycle of containers, Pods, and nodes. Lives outside the cluster. By utilizing shared network-attached storage or cloud-based CSI drivers, the data resides outside the cluster infrastructure. This allows multiple Pods across different nodes to access the same volume simultaneously, ensuring that data remains intact and available even if individual nodes or the entire cluster experience failures.
+
+<mark style="color:red;">**NOTE**</mark>: A container crashing does not remove a Pod from a Node.
+
+Types of volumes: Ephemeral and Persistent.
+
+1. Volumes that **share the Pod's lifecycle:** Ephemeral Volumes\
+   Kubernetes creates these volumes when the Pod starts on a node, then deletes them when the Pod is removed. configMap, secret, projecred, emptyDir, image etc.\
+   This volume is independent or lives outside the containers in that POD.
+2. Volumes that reference storage by location:\
+   These volumes connect to **storage that exists outside the Pod**. Their data persist after the Pod is removed. hostPath, nfs, local( can only use `local` in a PersistentVolume).
+3.  Volumes that use a PersistentVolumeClaim:\
+    These volumes request storage from a PersistentVolumeClaim. You can only use these types in a Pod.
+
+    * `persistentVolumeClaim`: durable storage that you request through a PersistentVolumeClaim.
+    * [`ephemeral`](https://kubernetes.io/docs/reference/storage/volume-types/#ephemeral): a PersistentVolumeClaim that Kubernetes creates and deletes with the Pod.
+
+    \
+    The PersistentVolumeClaim binds to a PersistentVolume, which provides the underlying storage. A PersistentVolume can use these non-legacy types, like nfs, local, csi(recommended)
+4. Volumes from out-of-tree plugins:\
+   These types use out-of-tree <a href="https://kubernetes.io/docs/reference/glossary/?all=true#term-volume-plugin" target="_blank">volume plugins</a>. These are plugins developed by storage vendors outside of the Kubernetes code base. \
+   You can use these types in a Pod or in a PersistentVolume.
+   * [`csi`](https://kubernetes.io/docs/concepts/storage/volumes/#csi): a driver that implements the <a href="https://kubernetes.io/docs/concepts/storage/volumes/#csi" target="_blank">Container Storage Interface</a> (CSI).
+
+
+
+**Using volume:** Declare and then mount in container using **Pod** manifest file.
+
+1. Declare volume: declare volume using `spec.volumes` . It can take multiple volumes as array.
+2. Mount: mount a volume to the container using `spec.container.volumeMounts` at `mountPath` location.
+
+* **`spec.volumes`**: This section defines the volume source (in this case, an `emptyDir` type) and assigns it a unique name (`my-volume-storage`) that acts as a reference for the Pod.
+* **`spec.containers.volumeMounts`**: This section maps the defined volume to a specific path inside the container's file system (`/usr/share/nginx/html`).
+* **Mapping Logic**: The `name` field in `volumeMounts` must match the `name` defined in the `volumes` list to establish the connection between the storage resource and the container directory.
+* **Flexibility**: You can define **multiple entries** in both the `volumes` and `volumeMounts` arrays, allowing a single container to mount multiple storage sources simultaneously for different application requirements.
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: volume-example-pod
+spec:
+  containers:
+  - name: my-container
+    image: nginx
+    volumeMounts:
+    - name: my-volume-storage
+      mountPath: /usr/share/nginx/html
+  volumes:
+  - name: my-volume-storage
+    emptyDir: {}
+```
+
+<br>
+
+#### Understanding `emptyDir`
+
+`emptyDir` is a temporary volume type in Kubernetes that is created as soon as a Pod is assigned to a specific node. it is initialized empty and is permanently deleted if the Pod is removed from the node.\
+Because it is ephemeral, its lifecycle is strictly tied to that of the Pod; if the Pod is removed from the node, the data within the emptyDir is permanently deleted. \
+It is used to share data across containers in same Pod. All the container in a Pod, can read and write to this volume after mounting it at some path in their file system.
+
+**Common Use Cases:**
+
+* **Temporary Caching:** Storing temporary files that are needed during the Pod's execution.
+* **Inter-container Communication:** Passing small amounts of data between sidecar containers and the main application container.
+* **Checkpointing:** Storing periodic states or snapshots for long-running processes that need to recover after an application-level restart (but not a full Pod deletion).
+
+A container crashing does not remove a Pod from a Node, either a single or multi container Pod.
+
+When Does the _Pod_ Actually Die:\
+**Node Failure / Eviction**\
+**Deployment Updates**\
+**Manual Deletion**<br>
+
+**You cannot mount an `emptyDir` volume directly at `/` (the root directory) in** Kubernete&#x73;**.**\
+**Wipes Out the Container Image:**&#x4D;ounting a volume over a directory hides whatever was originally in that path inside your Docker image. Because an `emptyDir` starts completely empty, mounting it at `/` would cover up `/bin`, `/usr`, `/lib`, and your application executable—leaving the container with no operating system or binaries to run.
+
+
+
+hostPath:
+
+
+
