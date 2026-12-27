@@ -4,7 +4,19 @@ description: 'Schedule Pod: Run a Pod in a Particular Worker Node'
 
 # Page 14: Kubernetes Scheduling
 
-kube-scheduler: It is a Control Plane component whose main purpose is to schedule the unassigned pods to the suitable or available Worker Nodes. A scheduler watches for newly created Pods that have no Node assigned. For every Pod that the scheduler discovers, the scheduler becomes responsible for finding the best Node for that Pod to run on.
+Index:
+
+[How kube-scheduler Works](page-14-kubernetes-scheduling.md#kube-scheduler)
+
+[nodeName and nodeSelector](page-14-kubernetes-scheduling.md#nodename-and-nodeselector)
+
+[nodeAffinity & antiAffinity](page-14-kubernetes-scheduling.md#nodeaffinity-and-antiaffinity)
+
+
+
+##### kube-scheduler
+
+It is a Control Plane component whose main purpose is to schedule the unassigned pods to the suitable or available Worker Nodes. A scheduler watches for newly created Pods that have no Node assigned. For every Pod that the scheduler discovers, the scheduler becomes responsible for finding the best Node for that Pod to run on.
 
 Now, How these Worker Nodes are selected for the Pod?
 
@@ -59,7 +71,7 @@ While the `kube-scheduler` makes intelligent, **automated** decisions based on r
 
 
 
-1. ### nodeName and nodeSelector
+### nodeName and nodeSelector
 
 ##### `nodeName`
 
@@ -150,5 +162,7 @@ Kubernetes **`nodeSelector`** can accept multiple labels,and a node has to match
 
 
 
-nodeAffinity &&#x20;
+### nodeAffinity & antiAffinity
+
+
 

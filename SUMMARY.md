@@ -23,5 +23,6 @@
 
 * [Amazon EKS - Knowledge Badge](amazon-eks-knowledge-badge.md)
 * [Amazon ECS - Knowledge Badge](amazon-ecs-knowledge-badge.md)
-* [Kustomize](kustomize.md)
+* [HELM & Kustomize](helm-and-kustomize.md)
+* [GitOps: ArgoCD & Flux](gitops-argocd-and-flux.md)
 * [Kubernetes\_Too\_Many\_Pods\_Troubleshoot\_Summary](kubernetes_too_many_pods_troubleshoot_summary.md)
