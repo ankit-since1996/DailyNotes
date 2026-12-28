@@ -442,7 +442,15 @@ Server Name Indication (SNI) is an extension to the Transport Layer Security (TL
 
 
 
+Terraform:
 
+Plan: terraform plan -var-file="../environments/uat/uat.tfvars" -lock=false
+
+Import: terraform import -var-file="../environments/uat/uat.tfvars" -lock=false 'module.RDS\[0].aws\_db\_instance.rds' microplaner-uat-rds-instance 2>&1
+
+State : terraform state list, terraform state rm
+
+destry: terraform destry --refresh=false
 
 
 
