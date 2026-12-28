@@ -485,7 +485,7 @@ Add-ons need to be upgraded separately to match the current Cluster version.
 #### Imperative vs Declarative
 
 **Imperative** means telling Kubernetes _how_ to do something step-by-step using direct `kubectl` commands, whereas \
-**Declarative** means defining _what_ final state you want inside YAML files and letting Kubernetes figure out how to achieve it. i.e **YAML Manifests + `kubectl apply`**
+**Declarative** means defining _what_ final state you want inside YAML files and letting Kubernetes figure out how to achieve it. i.e using, **YAML Manifests + `kubectl apply`**
 
 **Pro Tip**: Combine Both (The Hybrid Workflow): \
 Use **imperative commands** to generate clean YAML files quickly, then manage them **declaratively**:
@@ -505,14 +505,14 @@ Every Kubernetes YAML file follows the same **4-part skeleton** \
 &#x20;**A-K-M-S:**  `apiVersion`, `kind`, `metadata`, `spec`
 
 ```yaml
-apiVersion: apps/v1        # 1. A - Which version of the K8s API to use
-kind: Deployment           # 2. K - What OBJECT you want to create (Pod, Service, Deployment)
-metadata:                  # 3. M - Data that identifies this object (name, labels)
+apiVersion: apps/v1      # 1. A - Which version of the K8s API to use
+kind: Deployment         # 2. K - What OBJECT you want to create (Pod, Service, Deployment etc..)
+metadata:                # 3. M - Data that identifies this object (name, labels, namespaces)
   name: my-app
   labels:
     app: my-app
     
-spec:                      # 4. S - Desired state (what you actually want K8s to build)
+spec:                    # 4. S - Desired state (what you actually want K8s to build)
   # Everything specific to the "kind" goes here
 
 ```
@@ -560,9 +560,9 @@ spec:
 **Annotations** are non-identifying metadata key-value pairs attached to Kubernetes objects to pass **extra configuration instructions to external controllers, tools, or cloud providers** (like the AWS Load Balancer Controller) that don't fit inside Kubernetes' standard `spec:` fields.
 
 **Labels vs. Annotations** (How to Know Which One to Use)\
-Both live under `metadata:` and look like `key: value` pairs, so people often mix them up. Use this simple rule:
+Both live under `metadata:` and look like `key: value` pairs. Use this simple rule:
 
-* **Labels = For Kubernetes to select & group objects** (e.g., matching a Service to Pods, or filtering with `kubectl get pods -l app=orders`).
+* **Labels = For Kubernetes to select & group objects** (e.g., matching a Service to Pods, or filtering with `kubectl get pods -l app=orders` ).
 * **Annotations = For external controllers & humans to read extra settings** (e.g., telling AWS how to configure an ALB, attaching an SSL certificate ARN, or storing Git commit info). \
   _&#x4B;ubernetes itself ignores annotations—only the controller watching that object reads them._
 
@@ -604,82 +604,241 @@ metadata:
 
 #### Stateful Workload:
 
-Generally, Kubernetes is associated with running **stateless** applications.
+While Kubernetes is primarily recognized for orchestrating **stateless microservices applications**, preserving data is a critical requirement for complex production environments.&#x20;
 
-Three main purposes for preserving data in microservices: \
-persistence, \
-streaming, and \
-batch processing&#x20;
+> **Stateless microservices applications does not maintain any local memory or state of themselves.** Are designed so that each request is processed independently, without the application maintaining any local memory or state of its own, between interactions. \
+> \
+> Because the application does not store its own history or session data locally, it can be scaled horizontally or destroyed and recreated at any time without losing critical business logic or continuity. \
+> In this architecture, any necessary state—such as user sessions, temporary files, or transaction history—is offloaded to an external data store (like a database or cache) or a persistent volume, ensuring the application remains lightweight and highly available.
 
-Databases are the most common example for preserving data. Session Data another.
+**Primary Purposes for Preserving Data:**
 
+* **Persistence:** Retaining essential information across the entire lifecycle of a container, pod, or node. This is standard for relational and NoSQL databases where data must survive restarts or pod rescheduling.
+* **Streaming:** Managing and processing continuous data flows in real-time. This is often required for message brokers or analytics engines where data needs to be buffered or stored during transit.
+* **Batch Processing:** Storing input data, intermediate states, and final results for large-scale, high-compute tasks that run periodically.
+
+**Common Storage Architectures:**
+
+* **File Storage (e.g., Amazon EFS):** A shared file system that allows multiple pods across different nodes to read and write to the same data source simultaneously. It is ideal for content management systems or shared configuration.
+* **Block Storage (e.g., Amazon EBS):** High-performance, low-latency disk storage attached to a single node. This is the preferred choice for high-transaction databases that require dedicated, high-speed input/output performance.
+* **Object Storage (e.g., Amazon S3):** Highly scalable, unstructured storage used for massive datasets, logs, backups, or static assets that do not require file-system level interaction.
+
+**Practical Application:** In practice, these storage types are consumed by applications to handle concerns such as persistent database files or shared session data. By leveraging Kubernetes Volumes, developers can decouple storage lifecycles from pod lifecycles, ensuring that even as pods are destroyed and recreated by the cluster, the underlying data remains intact and available to the new instances.
+
+**A "Pod" does not actually exist inside the Linux kernel. A Pod is not a real OS process — it’s just a logical sandbox held together by a `pause` container to share a network and environment.** \
+Under the hood, a container is a standard Linux process isolated by **Namespaces** (limiting what it can see) and **Cgroups** (limiting the CPU/RAM it can use).
+
+
+
+Pods are **ephemeral** by nature, meaning their containers-- and any data written to a container's isolated `overlay2` layer local filesystem— are lost upon restart or deletion. \
+So, to make their data persist beyond their lifecycle, we need to store data to disk\
 \
-\- Three types of storage:\
-File: \
-Block: EBS\
-Object: S3<br>
+Enter **Kubernetes Volumes.** Volumes allow containers to store data on disk that will persist regardless/independent of the container as well as Pod lifecycle. decouple storage lifecycles from pod lifecycles, ensuring that even as pods are destroyed and recreated by the cluster, the underlying data remains intact and available to the new instances.
 
-Pods are ephemeral/temporary in nature, and so is their data, which is in containers(also ephemeral). So, to make their data persist beyond their lifecycle, we need to store data to disk. \
-Enter **Kubernetes Volumes.** Volumes allow pods/containers to store data on disk that will persist regardless/independent of the container/pod.
-
-Volumes solve the critical problem of data persistence in containerized environments - while containers are ephemeral and lose their data when they restart, volumes provide a way to store data that persists beyond the container's lifecycle. They act as a **bridge** between the ephemeral nature of containers and the need for persistent data storage. This is crucial for applications like **databases**, **file storage systems**, or any application that needs to maintain state.
+Volumes solve the critical problem of data persistence in containerized environments - while containers are ephemeral and lose their data when they restart, volumes provide a way to store data that persists beyond the container's lifecycle. \
+This is crucial for applications like **databases**, **file storage systems**, or any application that needs to maintain state like Redis.
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (38).png" alt="" width="367"><figcaption><p>Kubernetes Volumes</p></figcaption></figure></div>
 
-\
-Kubernetes Volumes components:\
-• Persistent Volumes (PVs)\
-• Persistent Volume Claims (PVCs) \
-• Storage Classes
+#### Kubernetes Volume Types
 
-Persistent Volumes define the actual storage resources available for the cluster — they're like an inventory of available storage. PVCs, on the other hand, are requests for storage by users/applications,\
-PVs can be created in two ways: statically and dynamically. \
-**Static provisioning:** explicitly creating storage using a manifest file. Here, a PVC binds to an entire PV, not a "segment" or slice of it.
+* **Ephemeral Volumes:** These are intended for temporary use and follow the lifecycle of the Pod. Once the Pod is deleted, the data in an ephemeral volume is permanently lost. These are often used for scratch space or temporary caches.
+* **Local Volumes:** These represent a mounted local storage device, such as a disk, partition, or directory. They are tied to a specific node and provide higher performance than network-attached storage, but they are not portable across nodes.
+* **Persistent Volumes (PV):** These provide long-term, durable storage that exists independently of the Pod lifecycle. They are designed for data that must survive pod restarts, rescheduling, or node failures.
 
-The 1-to-1 Binding Rule (The Crucial Nuance): \
-When you use **Static Provisioning**, if an administrator manually creates a `100Gi` PV and your application's PVC only asks for `10Gi`Kubernetes will bind that PVC to the **entire `100Gi` PV**.
+#### Core Persistent Volume Components
 
-* The remaining `90Gi` cannot be claimed by another PVC—it is effectively wasted for other applications.
-* Because of this 1-to-1 relationship, static PVs must be sized carefully to match the expected PVC requests.
+**Persistent Volumes (PV):** The actual piece of storage resource in the cluster, either provisioned manually by an administrator (Static) or automatically by a StorageClass (Dynamic). PVs are **cluster-scoped** resources.
 
-\
-**Dynamic Provisioning:** Don't have to explicitly create the PVs. No manual `PersistentVolume` YAML is needed ahead of time. The developer creates a `PersistentVolumeClaim` pointing to a **StorageClass (SC)**.\
-The StorageClass automatically talks to the storage provider (like AWS EBS, GCP PD, or Azure Disk), provisions a disk of the _**exact**_**&#x20;size** requested by the PVC, generates the PV object behind the scenes, and binds them together.
+**Persistent Volume Claims (PVC):** A request for storage made by a user or an application. The PVC defines the size, access modes (e.g., ReadWriteOnce), and specific storage requirements. The Pod consumes storage by mounting the PVC.
+
+**Storage Classes:** A template that allows for dynamic provisioning of storage. It **defines** the "class" of storage (e.g., SSD vs. HDD), the storage provider (e.g., AWS EBS), and the reclaim policy, enabling Kubernetes to automatically create a PV when a PVC is submitted.
+
+#### The Kubernetes Storage Workflow
+
+1. **The Request (PersistentVolumeClaim - PVC):** The application developer defines a **PVC** in their YAML file. This document acts as a "shopping list," specifying the amount of storage needed (e.g., 5Gi), the desired performance (the **StorageClass**), and how it should be accessed (**AccessModes** like ReadWriteOnce). The developer does not need to know where the physical disk lives; they only need to describe what they require.
+2. **The Provisioner (StorageClass - SC):** Once the PVC is submitted to the cluster, the **StorageClass** acts as the automated architect. It watches for the incoming request and communicates with the underlying infrastructure provider (such as AWS EBS). If dynamic provisioning is enabled, the StorageClass triggers the creation of the actual physical storage asset.
+3. **The Creation (PersistentVolume - PV):** It is the representation of the physical disk (or network mount) within the Kubernetes cluster. \
+   The PV is a cluster-wide resource that maps directly to the backend storage capacity created by the StorageClass.
+4. **The Binding (The Marriage):** Kubernetes looks for a PV that matches the requirements defined in the PVC. Once a suitable PV is found (or created), the system "binds" the two together in a one-to-one, exclusive relationship. The PVC is now "Bound" to that specific PV.
+5. **The Mount (Pod Consumption):** Finally, the **Pod** references the PVC in its volume mount configuration. When the Pod starts, the node hosting the Pod attaches the storage associated with the bound PVC into the container's filesystem.
+
+#### Persistent Storage YAML Example: Dynamic Provisioning
+
+```yaml
+# 1. StorageClass: Defines the storage tier and how disks are dynamically created
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: fast-ssd-storage
+provisioner: aws.com               # Cloud/storage driver (e.g., AWS EBS, pd.csi.storage.gke.io, or rancher.io/local-path)
+parameters:
+  type: gp3                                # Hardware disk tier (e.g., gp3 SSD on AWS)
+  encrypted: "true"                        # Encrypt data at rest
+reclaimPolicy: Retain                      # Keep the underlying cloud disk even if the PVC is deleted (Retain | Delete)
+volumeBindingMode: WaitForFirstConsumer    # Wait until a Pod is scheduled so the disk is created in the exact same Availability Zone
+allowVolumeExpansion: true                 # Allows increasing storage size later without recreating the PVC
+
+---
+# 2. PersistentVolumeClaim (PVC): The developer's request for durable storage
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: app-data-pvc
+spec:
+  storageClassName: fast-ssd-storage       # Must match the StorageClass name above
+  accessModes:
+    - ReadWriteOnce                        # Mountable as read-write by a single node (standard for block storage)
+  resources:
+    requests:
+      storage: 10Gi                        # Requesting 10 GiB of disk space
+
+---
+# 3. Pod: Consumes the PVC and mounts it into the container's filesystem
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web-app-pod
+spec:
+  containers:
+    - name: app-container
+      image: nginx:alpine
+      volumeMounts:
+        - name: persistent-storage         # Links to the volume name defined below
+          mountPath: /usr/share/nginx/html # Directory inside the container where the disk appears
+  volumes:
+    - name: persistent-storage
+      persistentVolumeClaim:
+        claimName: app-data-pvc            # Must match the PVC name above
+
+```
+
+
+
+Persistent Volumes define the actual storage resources available for the cluster — they're like an inventory of available storage. PVCs, on the other hand, are requests for storage by users/applications.<br>
 
 <figure><img src=".gitbook/assets/image (39).png" alt="" width="563"><figcaption></figcaption></figure>
 
-A PV is the actual piece of physical or cloud storage in the cluster. While Pods and PVCs belong to a specific namespace, PVs exist at the cluster level.
 
-* **How it gets created:** Either an administrator creates it manually ahead of time (Static Provisioning), or the StorageClass automatically generates it the moment a PVC asks for space (Dynamic Provisioning).
-* **Lifecycle:** Once a PV is matched (or **bound**) to a PVC, it belongs exclusively to that claim until the PVC is deleted.
 
-A PVC is a request for storage made by a developer/application. Your **Pod mounts the PVC**, not the underlying disk directly.
+A PV is the actual piece of physical or cloud storage in the cluster. \
+While Pods and PVCs belong to a specific namespace, PVs exist at the cluster level.
 
-A PVC and PV bind **one-to-one** and exclusively - once bound, the pairing holds until the PVC is deleted. When a PVC is deleted, the PV moves to `Released` and its **reclaim policy** decides what happens: `Delete` removes the backing volume; `Retain` keeps the PV (and data) but it will not rebind automatically — an admin must clean it and remove the old `claimRef` first. A `Released` PV that "won't bind" to a new PVC is expected behavior, not a bug.
+**How it gets created:** \
+**Static Provisioning:** An administrator explicitly creates a storage manually ahead of time using YAML manifest file. Here, a PVC binds to an entire PV, not a "segment" or slice of it.&#x20;
 
-You attach a PVC to your Pod configuration so your app has a place to save files.\
-**What it defines:** How much space the app needs (e.g., `10Gi`), which StorageClass tier it wants, and how the volume will be accessed (`AccessModes`):&#x20;
+> The 1-to-1 Binding Rule (**Crucial Nuance)**: \
+> When you use **Static Provisioning**, if an administrator manually creates a **`100Gi`**  PV and your application's PVC only asks for **`10Gi`** Kubernetes will bind that PVC to the **entire `100Gi` PV**.
+>
+> * The remaining `90Gi` cannot be claimed by another PVC—it is effectively wasted .
+> * Because of this 1-to-1 relationship, static PVs must be sized carefully to match the expected PVC requests.
+
+**OR**&#x20;
+
+\
+**Dynamic Provisioning**: Don't have to explicitly create the PVs. **No** manual `PersistentVolume` YAML is needed ahead of time. \
+StorageClass automatically generates it the moment a PVC asks for space. The developer creates a `PersistentVolumeClaim` pointing to a **StorageClass (SC)**.\
+The StorageClass automatically talks to the storage provider (like AWS EBS, GCP PD, or Azure Disk), provisions a disk of the _**exact**_**&#x20;size** requested by the PVC, generates the PV object behind the scenes, and binds them together.
+
+#### Persistent Storage YAML Example: Static Provisioning
+
+{% code title="" overflow="wrap" %}
+```yaml
+# 1. PersistentVolume (PV): Manually created by the cluster admin
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: manual-static-pv
+spec:
+  capacity:
+    storage: 10Gi                          # Total size of the existing storage
+  volumeMode: Filesystem                   # Mounted as a standard directory (or 'Block' for raw block devices)
+  accessModes:
+    - ReadWriteOnce                        # Must match what the PVC requests
+  persistentVolumeReclaimPolicy: Retain    # Keep the data if the PVC is deleted (Retain | Recycle | Delete)
+  storageClassName: ""                     # Empty string explicitly disables dynamic StorageClass provisioning
+  hostPath:                                # Storage backend (replace with nfs, csi, etc. in multi-node clusters)
+    path: /mnt/data/app-storage            # Existing directory path on the worker node
+    type: DirectoryOrCreate                # Creates the folder on the node if it doesn't already exist
+
+---
+# 2. PersistentVolumeClaim (PVC): Developer's request that binds to the static PV
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: static-app-pvc
+spec:
+  storageClassName: ""                     # Must match the PV's storageClassName ("") so it doesn't trigger a default StorageClass
+  accessModes:
+    - ReadWriteOnce                        # Must match the PV's accessModes
+  resources:
+    requests:
+      storage: 5Gi                         # Binds to any matching PV with >= 5Gi capacity (will bind to the 10Gi PV above)
+  # volumeName: manual-static-pv           # Optional: Uncomment to force binding to this exact PV by name
+
+---
+# 3. Pod: Mounts the bound PVC into the container's filesystem
+apiVersion: v1
+kind: Pod
+metadata:
+  name: static-storage-pod
+spec:
+  containers:
+    - name: app-container
+      image: nginx:alpine
+      volumeMounts:
+        - name: static-vol
+          mountPath: /usr/share/nginx/html
+  volumes:
+    - name: static-vol
+      persistentVolumeClaim:
+        claimName: static-app-pvc
+
+```
+{% endcode %}
+
+**Lifecycle:** Once a PV is matched (or **bound**) to a PVC, it belongs exclusively to that claim until the PVC is deleted.
+
+
+
+A PVC is a request for storage made by a developer/application. Your <mark style="color:red;">**Pod mounts the PVC**</mark><mark style="color:red;">,</mark> **not the underlying disk directly.**
+
+A PVC and PV bind **one-to-one** and exclusively - once bound, the pairing holds until the PVC is deleted. \
+When a PVC is deleted, the PV moves to **`Released`** and its **reclaim policy** decides what happens: `Delete` removes the backing PV; \
+`Retain` keeps the PV (and data) but it will not rebind automatically — an admin must clean it and remove the old `claimRef` first. A `Released` PV that "won't bind" to a new PVC is expected behavior, not a bug.
+
+**What it defines:** \
+How much space the app needs (e.g., `10Gi`), \
+Which StorageClass tier it wants, and \
+How the volume will be accessed (`AccessModes`):&#x20;
 
 * **ReadWriteOnce (RWO):** Can be mounted as read-write by a _single_ node (standard for most databases).
 * **ReadOnlyMany (ROX):** Can be mounted as read-only by _many_ nodes simultaneously.
 * **ReadWriteMany (RWX):** Can be mounted as read-write by _many_ nodes at the same time (common for shared file uploads using NFS or EFS).
 
+
+
 StorageClass: A template that tells Kubernetes how to dynamically create storage on the fly when a PVC is requested. \
-**What it defines:** The storage provider (e.g., AWS EBS, Google Persistent Disk, Azure Disk, or local NFS), \
-performance tiers (SSD vs. HDD), **and** \
-what happens to the data when a user is done with it (`ReclaimPolicy`: either `Delete` the disk or `Retain` the data).
+**What it defines:**&#x20;
+
+1. The storage provider (e.g., AWS EBS, Google Persistent Disk, Azure Disk, or local NFS),
+2. Performance tiers (SSD vs. HDD), **and**&#x20;
+   1. What happens to the data when a user is done with it (**`ReclaimPolicy`**: either `Delete` the disk or `Retain` the data).
 
 
 
 #### StatefulSets and ReplicaSets
 
-Headless services: A Headless Service (`clusterIP: None`) is a K8s Service that does not allocate a single virtual IP and **does not load-balance traffic.**  No proxying; the client connects directly to the Pod IP.\
+**Headless services:** A Headless Service (<mark style="color:red;">**`clusterIP: None`**</mark>**)** is a K8s Service that does not allocate a single virtual IP and **does not load-balance traffic.**  No proxying; the client connects directly to the Pod IP.\
 **Instead**, it returns the individual DNS records (IPs) of each backing Pod so clients can connect to specific Pods directly.
 
-Unlike Deployments or ReplicaSets where pods get random identifiers, StatefulSets maintain a stable, predictable identity for each pod, even after rescheduling. This stable identity is crucial for stateful applications because it ensures consistent network identities, stable persistent storage, and ordered deployment and scaling.\
+Unlike Deployments or ReplicaSets, where pods get random identifiers, StatefulSets maintain a stable, predictable identity for each pod, even after rescheduling. \
+This stable identity is crucial for stateful applications because it ensures consistent network identities, stable persistent storage, and ordered deployment and scaling.
+
 **Each pod** in a StatefulSet gets its **own dedicated PVC**, ensuring that even if a pod is rescheduled to a different node, it will still have access to its own unique persistent storage. This is vital for stateful applications where each instance needs its own stable storage
 
-StatefulSets are for workloads that need stable identity and persistent storage per replica. Typical examples include databases, queue brokers, and clustered stateful systems.
+StatefulSets are for workloads that need stable identity and persistent storage per replica. \
+Typical examples include databases, queue brokers, and clustered stateful systems.
 
 • Stable name: Stable pod ordinal names: `app-0`, `app-1`, `app-2`
 
@@ -691,7 +850,7 @@ StatefulSets are for workloads that need stable identity and persistent storage 
 
 A StatefulSet also provides an important safety property: **at most one pod per identity**. \
 Before replacing `app-1`, the controller must be certain the old `app-1` is gone — two processes writing the same volume or claiming the same cluster membership would corrupt data. \
-This is why StatefulSet pods on a failed node are not replaced automatically until the node object is deleted or the pod is force-deleted:
+This is why StatefulSet pods on a failed node are not replaced automatically until the node object is deleted or the pod is force-deleted.
 
 
 
@@ -725,13 +884,17 @@ _Does a Headless Service use `kube-proxy`?_\
 
 <div data-with-frame="true"><figure><img src=".gitbook/assets/image (40).png" alt="" width="563"><figcaption></figcaption></figure></div>
 
-Why does a regular Service break stateful apps??\
-**Answer**: A regular Service breaks stateful apps because it uses random load balancing behind a single IP, treating all Pods as identical when stateful Pods actually have distinct roles and data. \
-A regular Service assumes Pods are interchangeable and stateless, so it hides their identities behind a load balancer. But StatefulSet Pods have unique roles and data, requiring a Headless Service so clients and peers can address specific Pods directly by DNS name.
+
+
+> **Question:** Why does a regular Service break stateful apps??
+>
+> \
+> **Answer**: A regular Service breaks stateful apps because it uses random load balancing behind a single IP, treating all Pods as identical when stateful Pods actually have distinct roles and data. \
+> A regular Service assumes Pods are interchangeable and stateless, so it hides their identities behind a load balancer. But StatefulSet Pods have unique roles and data, requiring a Headless Service so clients and peers can address specific Pods directly by DNS name.
 
 {% code expandable="true" %}
 ```
-/Interview Answer:
+Interview Answer:
 1. Asymmetric Roles (Primary vs. Replica)
 
 • The problem: In a database cluster (like PostgreSQL or MySQL), db-0 is the Primary (handles writes) and db-1/db-2 are Replicas (read-only).
@@ -755,34 +918,76 @@ A regular Service assumes Pods are interchangeable and stateless, so it hides th
 ```
 {% endcode %}
 
-Headless services, StatefulSets, storage classes, and the Amazon EBS CSI driver for managing persistent storage in EKS.
+
 
 If the workload is replaceable and does not require replica identity, use Deployment for simpler operations. Do not use StatefulSet just because an app writes logs or temp files.
 
-<pre class="language-yaml"><code class="lang-yaml"># StatefulSets must be in the manifest YAML file:
+```yaml
+# 1. Headless Service: Provides stable DNS records for each Pod (e.g., db-0.db-headless.default.svc.cluster.local)
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-headless
+spec:
+  clusterIP: None                     # Required for StatefulSet network identity
+  selector:                           # service still uses older selctor
+    app: postgres
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
 
-specs:
-<strong>  ServiceName: &#x3C;headless-service-name>        #Headless service reference
-</strong><strong>  ...
-</strong><strong>  ...
-</strong><strong>  template:
-</strong><strong>    specs:
-</strong><strong>    ...
-</strong><strong>    ...
-</strong><strong>    volumeMounts:
-</strong><strong>    -  name: 
-</strong><strong>       mountPath:
-</strong><strong>   
-</strong><strong>  volumeClaimTemplates: 
-</strong><strong>  -  metadata: 
-</strong><strong>       name:
-</strong><strong>     specs:
-</strong>       storageClassname: 
-       accessModes: 
-       resources:
-         requests: 
-           storage: 2Gi
-</code></pre>
+---
+# 2. StatefulSet: Manages ordered Pods + dedicated PVCs per replica
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db-headless
+  replicas: 3
+  podManagementPolicy: OrderedReady   # Starts db-0, waits for Ready, then db-1, then db-2
+  selector:
+    matchLabels:                      # new ver of selector, allows matchLabels or matchExpressions
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_DB
+              value: appdb
+            - name: POSTGRES_USER
+              value: appuser
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: password
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata # Subdir avoids lost+found issues on mounted disks
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        storageClassName: fast-ssd-storage # Matches the StorageClass from your earlier example
+        resources:
+          requests:
+            storage: 20Gi
+
+```
 
 **CSI Driver Controller:**\
 A CSI (Container Storage Interface) driver controller in Amazon EKS manages volume lifecycle operations—such as provisioning, attaching/detaching, and snapshotting—for Kubernetes workloads across EBS, EFS, and S3.&#x20;
@@ -878,13 +1083,15 @@ S3 CSI Driver Controller (`s3.csi.aws.com`)
 A Kubernetes cluster can consist of a large number of resources depending on applications, and creating and managing so many manifest files individually (including for separate envs) for these applications can be a daunting and inflexible task. Impacts Productivity.\
 Hard to standardize the resources across envs and can easily miss best practices.
 
-HELM. It is a package manager for Kubernetes. As a package manager, Helm serves a similar purpose to tools like **apt** or **npm**, allowing you to package, distribute, and install Kubernetes applications as a single unit.&#x20;
+HELM.&#x20;
+
+1. It is a package manager for Kubernetes. As a package manager, Helm serves a similar purpose to tools like **apt** or **npm**, allowing you to package, distribute, and install Kubernetes applications as a single unit.&#x20;
 
 And like other package managers, it:\
 • Supports single-command installation for relevant resources.\
 • Solves relevant dependencies for the installation package<br>
 
-Templating Engine and Lifecycle Management Capabilities: It helps manage the release lifecycle of Kubernetes applications. Helm provides powerful capabilities for deploying, upgrading, rolling back, and managing the entire lifecycle of your Kubernetes applications. It also works as a template engine: it automatically generates manifest files from a set of given templates.
+2. Templating Engine and Lifecycle Management Capabilities: It helps manage the release lifecycle of Kubernetes applications. Helm provides powerful capabilities for deploying, upgrading, rolling back, and managing the entire lifecycle of your Kubernetes applications. It also works as a template engine: it automatically generates manifest files from a set of given templates.
 
 Standardizing Kubernetes deployments. Improves productivity by reducing repetitive configuration tasks and minimizing deployment errors across environments.
 
@@ -892,10 +1099,10 @@ Standardizing Kubernetes deployments. Improves productivity by reducing repetiti
 
 Helm Chart Structure:\
 chart-name/            # Helm Chart Name \
-\-  chart.yaml           # Data and MetaData regarding the application, including dependencies\
-\-  values.yaml         # Configuration values for parameters in Helm chart templates\
-\-  templates/           # Templates used by Helm to generate manifests.\
-\-  charts/                 # Dependent charts to be used in this current chart
+&#x20; \-  chart.yaml           # Data and MetaData regarding the application, including dependencies\
+&#x20; \-  values.yaml         # Configuration values for parameters in Helm chart templates\
+&#x20; \-  templates/           # Templates used by Helm to generate manifests.\
+&#x20; \-  charts/                 # Dependent charts to be used in this current chart
 
 A chart contains all the resource definitions needed to run an application, including templates, values, dependencies, and metadata. This bundling makes it possible to version, share, and deploy complex applications as a single unit
 
@@ -912,28 +1119,94 @@ helm upgrade orders . -f values.yaml
 
 #### &#x20;Kubernetes probes - Startup, Liveness, and Readiness
 
-Health Checks for Kubernetes Application
+Kubernetes probes are **periodic health checks** run by the **`kubelet`** on a container to decide whether it has finished booting, should keep running, or is ready to take traffic. Probes are essential for maintaining application availability and ensuring robust traffic management within a cluster.
 
-**Startup:** Has the application in the container started running?
+**Startup Probe:** Has the application in the container started running or not? Determines if the application within the container has successfully initialized. This is particularly useful for legacy or slow-starting applications that require extra time before liveness or readiness checks begin.\
+**What happens on failure**: Restarts the container (after `failureThreshold` misses)
 
-**Liveness**: Automatically checks whether the container application is in a healthy and available state or not. If not, it will trigger the restart of the container to try to resolve the issue. \
-This is different from Readiness Probes in that Liveness Probes focus on detecting and recovering from application failures rather than managing traffic flow.
+**Liveness**: Automatically and periodically checks whether the container application is in a healthy and available state or not. If not, it will automatically trigger the restart of the container to try to resolve the issue. \
+This is different from Readiness Probes in that Liveness Probes focus on detecting and recovering from application failures rather than managing traffic flow.\
+**What happens on failure:** Restarts the container (honoring `restartPolicy` / `terminationGracePeriodSeconds`)
 
-**Readiness**: Determines when a container application is ready to accept requests. \
-<mark style="color:red;">**IMPORTANT**</mark>: Incoming traffic **will not be forwarded** to the particular Pod until its container has passed all the readiness checks defined by the readiness probe. Readiness Probes serve as a traffic control mechanism — if a pod fails its readiness check, it's removed from the service's endpoint list, ensuring that no traffic is routed to pods that aren't ready to handle requests.
+**Readiness**: Determines when a container application is ready to serve/accept user requests. \
+<mark style="color:red;">**IMPORTANT**</mark>: Incoming traffic **will not be forwarded** to the particular Pod until its container has passed all the readiness checks defined by the readiness probe. \
+Readiness Probes serve as a traffic control mechanism — if a pod fails its readiness check, it's removed from the service's endpoint list, ensuring that no traffic is routed to pods that aren't ready to handle requests.\
+**What happens on failure:** Removes Pod IP from Service `EndpointSlices` (no restart)
+
+<mark style="color:red;">**NOTE**</mark>: While a `startupProbe` is running, `livenessProbe` and `readinessProbe` stay paused so slow boots don't trigger restart loops
+
+
+
+> How `kubelet` Checks Them
+>
+> * **`httpGet`:** Expects a `2xx`–`399` response.
+> * **`tcpSocket`:** Checks whether a TCP connection opens on the port.
+> * **`exec`:** Runs a command inside the container; exit code `0` means healthy.
 
 ```yaml
-livenessProbe:
-  tcpSocket:
-    port: {{ .Values.containerPort }}
-  initialDelaySeconds: 15
-  periodSeconds: 20 
+containers:
+  - name: api
+    image: my-app:latest
+    ports:
+      - containerPort: 8080
+    startupProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      periodSeconds: 10
+      failureThreshold: 30        # Up to 300s; startup budget
+    livenessProbe:
+      httpGet:
+        path: /healthz
+        port: 8080
+      periodSeconds: 10
+      failureThreshold: 3
+    readinessProbe:
+      httpGet:
+        path: /readyz
+        port: 8080
+      periodSeconds: 5
+      timeoutSeconds: 2
 
-readinessProbe:
-  tcpSocket:
-    port: 3003
-  initialDelaySeconds: 5
-  periodSeconds: 10
+
+---
+#TcpSocket only proves the port accepts connections,
+#a hung or half-dead process can still pass it. 
+
+containers:
+  - name: redis
+    image: redis:7-alpine
+    ports:
+      - containerPort: 6379
+    livenessProbe:
+      tcpSocket:
+        port: 6379
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      failureThreshold: 3
+
+---
+
+containers:
+  - name: postgres
+    image: postgres:16-alpine
+    livenessProbe:
+      exec:
+        command:
+          - sh
+          - -c
+          - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    readinessProbe:
+      exec:
+        command:
+          - test
+          - -f
+          - /tmp/app-ready
+      periodSeconds: 5
+
 ```
 
 

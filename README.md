@@ -1,5 +1,20 @@
 # Page101: K8/ECS/EKS
 
+Document Structure Components:\
+<br>
+
+NOTES
+
+SIdeNotes
+
+Pro Tip
+
+Gotchas
+
+
+
+
+
 K8 CKA Exam New Curriculum: [https://github.com/cncf/curriculum/blob/master/CKA\_Curriculum\_v1.33.pdf](https://github.com/cncf/curriculum/blob/master/CKA_Curriculum_v1.33.pdf)
 
 Changes: [https://training.linuxfoundation.org/certified-kubernetes-administrator-cka-program-changes/](https://training.linuxfoundation.org/certified-kubernetes-administrator-cka-program-changes/)

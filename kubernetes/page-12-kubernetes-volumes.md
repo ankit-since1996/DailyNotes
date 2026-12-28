@@ -29,7 +29,7 @@ Even though we call container storage "temporary" (ephemeral), it is still physi
 
 
 _<mark style="color:red;">**SIdeNote**</mark>_<mark style="color:red;">**:**</mark>\
-**A "Pod" does not actually exist inside the Linux kernel—to hold a Pod's shared environment together, Kubernetes creates a hidden, lightweight container called the** `pause` **container (the Pod Sandbox).**\
+**A "Pod" does not actually exist inside the Linux kernel — to hold a Pod's shared environment together, Kubernetes creates a hidden, lightweight container called the** `pause` **container (the Pod Sandbox).**\
 In Linux, namespaces (like Network or IPC) only stay alive as long as at least one process is actively running inside them.
 
 * **The Problem:** If your main app container crashes and restarts, its Linux namespaces would be destroyed, causing the Pod to lose its IP address and network identity.
@@ -242,7 +242,7 @@ spec:
 
 
 
-
+#### CSI Driver
 
 
 
