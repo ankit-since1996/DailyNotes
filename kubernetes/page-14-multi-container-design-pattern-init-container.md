@@ -2,7 +2,7 @@
 description: https://kubernetes.io/blog/2015/06/the-distributed-system-toolkit-patterns/
 ---
 
-# Page 5: Multi-Container Design Pattern
+# Page 14: Multi-Container Design Pattern: init Container
 
 A sidecar container is a container that starts before the main application container and _continues to run_. A init container is a container that run to completion during Pod initialization.
 
@@ -43,10 +43,12 @@ metadata:
   labels:
     app.kubernetes.io/name: MyApp
 spec:
+
   containers:
   - name: myapp-container
     image: busybox:1.28
     command: ['sh', '-c', 'echo The app is running! && sleep 3600']
+    
   initContainers:
   - name: init-myservice
     image: busybox:1.28
@@ -54,8 +56,43 @@ spec:
   - name: init-mydb
     image: busybox:1.28
     command: ['sh', '-c', "until nslookup mydb.$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace).svc.cluster.local; do echo waiting for mydb; sleep 2; done"]
+    
+    
+---
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-nginx-pod
+  labels:
+    app.kubernetes.io/name: myapp
+spec:
+  volumes:
+    - name: local-dir
+      emptyDir: {}
+  initContainers:
+    - name: prepare
+      image: busybox:1.36
+      command: [ "sh", "-c", "echo '<h1> AKS </h1>' > /tmp/emptydir/index.html" ]
+      volumeMounts:
+        - name: local-dir
+          mountPath: /tmp/emptydir
+  containers:
+  - name: nginx
+    image: nginx:1.25
+    resources: {}
+    volumeMounts:
+      - name: local-dir
+        mountPath: /usr/share/nginx/html/
+    ports:
+      - containerPort: 80
+
 ```
 {% endcode %}
+
+
+
+
 
 
 

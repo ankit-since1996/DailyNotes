@@ -189,6 +189,38 @@ Because the `pause` container's only job is to run an idle `sleep` loop, it almo
 **You cannot mount an `emptyDir` volume directly at `/` (the root directory) in** Kubernetes, as it\
 **Wipes Out the Container Image:** Mounting a volume over a directory hides whatever was originally in that path inside your Docker image. Because an `emptyDir` starts completely empty, mounting it at `/` would cover up `/bin`, `/usr`, `/lib`, and your application executable—leaving the container with no operating system or binaries to run.
 
+{% code title="" overflow="wrap" expandable="true" %}
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-nginx-pod
+  labels:
+    app.kubernetes.io/name: myapp
+spec:
+  volumes:
+    - name: local-dir
+      emptyDir: {}
+  initContainers:
+    - name: prepare
+      image: busybox:1.36
+      command: [ "sh", "-c", "echo '<h1> AKS </h1>' > /tmp/emptydir/index.html" ]
+      volumeMounts:
+        - name: local-dir
+          mountPath: /tmp/emptydir
+  containers:
+  - name: nginx
+    image: nginx:1.25
+    resources: {}
+    volumeMounts:
+      - name: local-dir
+        mountPath: /usr/share/nginx/html/
+    ports:
+      - containerPort: 80
+
+```
+{% endcode %}
+
 #### hostPath
 
 Mounts a file or directory from the host node's filesystem directly into the Pod. \
@@ -235,6 +267,71 @@ spec:
 
 
 #### configMap & secretMap
+
+{% code title="" overflow="wrap" expandable="true" %}
+```yaml
+# kubectl create configmap dashboard-config --namespace=lesson15 --save-config --dry-run=client  -o yaml > config.yml
+apiVersion: v1
+data:
+  config.json: "{}"
+kind: ConfigMap
+metadata:
+  name: dashboard-config
+  namespace: lesson15
+# kubectl edit configmap dashboard-config
+
+---
+# kubectl create deployment dashboard --image=nginx:alpine --replicas=2 --namespace=lesson15 --dry-run=client  -o yaml > deployment.yml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: dashboard
+  name: dashboard
+  namespace: lesson15
+
+spec:
+  replicas: 2
+
+  selector:
+    matchLabels:
+      app: dashboard
+
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+
+  template:
+    metadata:
+      labels:
+        app: dashboard
+    spec:
+      volumes:
+        - name: dash-config
+          configMap:
+            name: dashboard-config
+      containers:
+      - image: nginx:alpine
+        imagePullPolicy: IfNotPresent
+        name: nginx
+        resources: {}
+        volumeMounts:
+          - name: dash-config
+            mountPath: "/etc/dashboard"
+            readOnly: true
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+
+```
+{% endcode %}
 
 
 

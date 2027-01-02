@@ -58,7 +58,7 @@ Recreate:
 
 <div><figure><img src="../.gitbook/assets/image (22).png" alt="" width="375"><figcaption></figcaption></figure> <figure><img src="../.gitbook/assets/Screenshot-20250708201135-988x535.png" alt="" width="375"><figcaption></figcaption></figure></div>
 
-```
+```yaml
 #
 apiVersion: apps/v1
 kind: Deployment
@@ -109,7 +109,7 @@ kubectl describe deploy <deployment-name>
 kubectl edit deploy recreate-deploy
 ```
 
-```
+```bash
 
 kubectl get pods                                                                                                                      
 NAME                               READY   STATUS    RESTARTS   AGE
@@ -147,6 +147,13 @@ recreate-deploy-579fc46cb6-7zmv6   1/1     Running   0          21s
 recreate-deploy-579fc46cb6-mnmwb   1/1     Running   0          21s
 recreate-deploy-579b6-phsjx   1/1     Running   0          21s
 
+# Annotate for change-cause for deployment rollout
+kubectl annotate deployment/web-deployment kubernetes.io/change-cause="Updated nginx to 1.25"
+
+# View rollout history:
+kubectl rollout history deployment/web-deployment
+
+
 ```
 
 All pods are terminated at once, and all get created at once. Leading to downtime at each rollout.               Also, I noticed that when something goes wrong in rollout, the app goes down as it has already deleted all pods before starting new pods with diff version at the same time, leading to downtime.
@@ -177,20 +184,9 @@ Here's exactly what happens:
 
 This approach prioritizes availability over resource efficiency. This approach is generally preferred for production environments where maintaining service availability is more important than temporarily using extra resources.
 
-```
-
-kubectl get pods                                                                                                                      
-NAME                              READY   STATUS    RESTARTS   AGE
-rolling-deploy-5945559446-44lvq   1/1     Running   0          18s
-rolling-deploy-5945559446-9s2t5   1/1     Running   0          18s
-rolling-deploy-5945559446-jbnxl   1/1     Running   0          18s
-rolling-deploy-5945559446-kc4w4   1/1     Running   0          18s
-rolling-deploy-5945559446-pfwww   1/1     Running   0          18s
-```
-
 <figure><img src="../.gitbook/assets/image (21).png" alt=""><figcaption></figcaption></figure>
 
-```
+```bash
 // Some code
 kubectl rollout -h    
 
@@ -276,6 +272,23 @@ kubectl rollout pause
 
 
 </code></pre>
+
+#### Execute a rollback:
+
+We need to revert to the previous version. Kubernetes performs the rollback as another rolling update — the same availability guarantees apply.\
+Kubernetes does not restore the old revision in place — it reuses the old Pod template and creates a new revision entry.
+
+{% code title="" overflow="wrap" expandable="true" %}
+```bash
+kubectl rollout undo deployment/web-deployment
+kubectl rollout undo deployment/web-deployment --to-revision=2
+
+kubectl rollout status deployment/web-deployment
+kubectl rollout history deployment/web-deployment
+
+kubectl get rs
+```
+{% endcode %}
 
 We might implement blue-green deployments or canary releases, which build upon the rolling update foundation but add additional layers of safety and control.
 
